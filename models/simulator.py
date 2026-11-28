@@ -146,6 +146,30 @@ class ScenarioSimulator:
             }
         }
 
+    def run_crisis_simulation(self, params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """
+        UI-compatible adapter accepting a dict of crisis parameters:
+        - surge_percent / surge_pct
+        - icu_reduction_percent (converted against 30 baseline ICU beds) or icu_loss_beds
+        - staff_loss_percent / staff_shortage_pct
+        - scenario_name
+        """
+        cfg = params or {}
+        surge_pct = float(cfg.get("surge_percent", cfg.get("surge_pct", 0.0)))
+        if "icu_loss_beds" in cfg:
+            icu_loss_beds = int(cfg["icu_loss_beds"])
+        else:
+            icu_red_pct = float(cfg.get("icu_reduction_percent", 0.0))
+            icu_loss_beds = int(round((icu_red_pct / 100.0) * 30))
+        staff_loss = float(cfg.get("staff_loss_percent", cfg.get("staff_shortage_pct", 0.0)))
+        scenario_name = str(cfg.get("scenario_name", "Custom Crisis Scenario"))
+        return self.run_simulation(
+            surge_pct=surge_pct,
+            icu_loss_beds=icu_loss_beds,
+            staff_shortage_pct=staff_loss,
+            scenario_name=scenario_name,
+        )
+
     def run_simulation(
         self,
         surge_pct: float = 0.0,

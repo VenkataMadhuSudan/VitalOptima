@@ -4,8 +4,10 @@ Provides NIST-compliant PBKDF2-HMAC-SHA256 password hashing, trusted role verifi
 defense-in-depth permission enforcement, session handling, and tamper-resistant audit logging.
 """
 import hashlib
+import os
 import secrets
 import sqlite3
+import threading
 import time
 import re
 from datetime import datetime
@@ -13,6 +15,17 @@ from typing import Optional, Dict, Any, List, Set
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+
+def _dispatch_pg_sync(fn):
+    """Run secondary PostgreSQL mirror writes asynchronously so UI auth is never blocked."""
+    if os.getenv("APP_ENV", "").lower() == "testing":
+        try:
+            fn()
+        except Exception:
+            pass
+        return
+    threading.Thread(target=fn, daemon=True).start()
 
 # Centralized Role Definitions
 ROLE_ADMIN = "ADMIN"
@@ -175,19 +188,21 @@ def record_login_attempt(identifier: str, attempt_type: str, success: bool, ip_a
     except Exception as e:
         print(f"[Auth] Warning recording login attempt to SQLite: {e}")
 
-    # Write to Postgres if available
-    try:
-        from db.postgres import get_engine
-        from sqlalchemy import text
-        engine = get_engine()
-        if engine is not None:
-            with engine.begin() as pg_conn:
-                pg_conn.execute(text("""
-                    INSERT INTO login_attempts (identifier, attempt_type, attempt_time, success, ip_address)
-                    VALUES (:ident, :atype, :atime, :suc, :ip);
-                """), {"ident": clean_id, "atype": attempt_type, "atime": now_ts, "suc": suc_int, "ip": ip_address})
-    except Exception:
-        pass
+    # Write to Postgres asynchronously if available
+    def _pg_attempt():
+        try:
+            from db.postgres import get_engine
+            from sqlalchemy import text
+            engine = get_engine()
+            if engine is not None:
+                with engine.begin() as pg_conn:
+                    pg_conn.execute(text("""
+                        INSERT INTO login_attempts (identifier, attempt_type, attempt_time, success, ip_address)
+                        VALUES (:ident, :atype, :atime, :suc, :ip);
+                    """), {"ident": clean_id, "atype": attempt_type, "atime": now_ts, "suc": suc_int, "ip": ip_address})
+        except Exception:
+            pass
+    _dispatch_pg_sync(_pg_attempt)
 
 
 def is_account_locked(username: str) -> tuple[bool, int]:
@@ -298,19 +313,21 @@ def create_server_session(username: str, ip_address: Optional[str] = None, user_
     except Exception as e:
         print(f"[Auth] Notice creating server session in SQLite: {e}")
 
-    try:
-        from db.postgres import get_engine
-        from sqlalchemy import text
-        engine = get_engine()
-        if engine is not None:
-            with engine.begin() as pg_conn:
-                pg_conn.execute(text("""
-                    INSERT INTO active_sessions (session_id, username, created_at, last_activity_at, ip_address, user_agent, is_revoked)
-                    VALUES (:sid, :u, :cat, :lat, :ip, :ua, false)
-                    ON CONFLICT (session_id) DO NOTHING;
-                """), {"sid": session_token, "u": clean_user, "cat": now_epoch, "lat": now_epoch, "ip": ip_address, "ua": user_agent})
-    except Exception:
-        pass
+    def _pg_session():
+        try:
+            from db.postgres import get_engine
+            from sqlalchemy import text
+            engine = get_engine()
+            if engine is not None:
+                with engine.begin() as pg_conn:
+                    pg_conn.execute(text("""
+                        INSERT INTO active_sessions (session_id, username, created_at, last_activity_at, ip_address, user_agent, is_revoked)
+                        VALUES (:sid, :u, :cat, :lat, :ip, :ua, false)
+                        ON CONFLICT (session_id) DO NOTHING;
+                    """), {"sid": session_token, "u": clean_user, "cat": now_epoch, "lat": now_epoch, "ip": ip_address, "ua": user_agent})
+        except Exception:
+            pass
+    _dispatch_pg_sync(_pg_session)
 
     return session_token
 
@@ -871,30 +888,32 @@ def log_audit_event(
             print(f"[AuditLog] Fallback write error: {e}")
             record_hash = "ERROR_HASH"
 
-        # PostgreSQL sync if available
-        try:
-            from db.postgres import get_engine
-            from sqlalchemy import text
-            engine = get_engine()
-            if engine is not None:
-                with engine.begin() as pg_conn:
-                    pg_conn.execute(text("""
-                        INSERT INTO audit_logs (timestamp, actor_username, actor_role, action, target_id, target_type, status, details, prev_hash, record_hash)
-                        VALUES (:ts, :act_user, :act_role, :action, :tgt_id, :tgt_type, :status, :details, :phash, :rhash);
-                    """), {
-                        "ts": datetime.utcnow(),
-                        "act_user": actor_username,
-                        "act_role": actor_role,
-                        "action": action,
-                        "tgt_id": target_id,
-                        "tgt_type": target_type,
-                        "status": status,
-                        "details": details or "",
-                        "phash": prev_hash,
-                        "rhash": record_hash
-                    })
-        except Exception:
-            pass
+        # PostgreSQL sync asynchronously if available
+        def _pg_audit():
+            try:
+                from db.postgres import get_engine
+                from sqlalchemy import text
+                engine = get_engine()
+                if engine is not None:
+                    with engine.begin() as pg_conn:
+                        pg_conn.execute(text("""
+                            INSERT INTO audit_logs (timestamp, actor_username, actor_role, action, target_id, target_type, status, details, prev_hash, record_hash)
+                            VALUES (:ts, :act_user, :act_role, :action, :tgt_id, :tgt_type, :status, :details, :phash, :rhash);
+                        """), {
+                            "ts": datetime.utcnow(),
+                            "act_user": actor_username,
+                            "act_role": actor_role,
+                            "action": action,
+                            "tgt_id": target_id,
+                            "tgt_type": target_type,
+                            "status": status,
+                            "details": details or "",
+                            "phash": prev_hash,
+                            "rhash": record_hash
+                        })
+            except Exception:
+                pass
+        _dispatch_pg_sync(_pg_audit)
 
 
 def verify_audit_log_chain() -> Dict[str, Any]:

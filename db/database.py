@@ -287,6 +287,7 @@ def init_db():
             engine = get_engine()
             if engine is not None:
                 with engine.begin() as pg_conn:
+                    pg_conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change_password BOOLEAN DEFAULT FALSE;"))
                     from services.auth_service import hash_password
                     admin_hash, admin_salt = hash_password("Admin@Vital2026!")
                     officer_hash, officer_salt = hash_password("Admit@Vital2026!")

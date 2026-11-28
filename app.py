@@ -12,17 +12,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from ui.styles import get_custom_css
-from ui.views.dashboard import show_dashboard
-from ui.views.ai_insights import show_ai_insights
-from ui.views.resource_mgmt import show_resource_mgmt
-from ui.views.demand_forecast import show_demand_forecast
-from ui.views.optimization import show_optimization
-from ui.views.simulator import show_simulator
-from ui.views.decision_log import show_decision_log
-from ui.views.postgres_explorer import show_historical_data_view
 from ui.views.login_view import show_login_view
-from ui.views.admission_workspace import show_admission_workspace
-from ui.views.settings_view import show_settings_view
 from services.auth_service import get_current_user, logout_user, has_permission
 
 # Page configuration
@@ -131,7 +121,7 @@ with st.sidebar:
         "Inventory Forecasting": "📦",
         "Historical Data & Records": "🗄️",
         "Settings": "⚙️"
-    }
+    }  
 
     current_idx = 0
     if st.session_state["current_page"] in nav_options:
@@ -171,51 +161,61 @@ if active_view == "Admission Workspace":
         st.session_state["current_page"] = "Dashboard"
         st.rerun()
     else:
+        from ui.views.admission_workspace import show_admission_workspace
         show_admission_workspace()
 elif active_view == "Dashboard":
     if not has_permission(current_user, "analytics.view"):
         st.error("⛔ Access Denied: Administrator role required to view the Hospital Operations Dashboard.")
     else:
+        from ui.views.dashboard import show_dashboard
         show_dashboard()
 elif active_view == "AI Insights & Agent":
     if not has_permission(current_user, "analytics.view"):
         st.error("⛔ Access Denied: Administrator role required to view AI Insights.")
     else:
+        from ui.views.ai_insights import show_ai_insights
         show_ai_insights()
 elif active_view == "Resource Management":
     if not has_permission(current_user, "analytics.view"):
         st.error("⛔ Access Denied.")
     else:
+        from ui.views.resource_mgmt import show_resource_mgmt
         show_resource_mgmt()
 elif active_view == "Demand Forecasting":
     if not has_permission(current_user, "forecasting.view"):
         st.error("⛔ Access Denied.")
     else:
+        from ui.views.demand_forecast import show_demand_forecast
         show_demand_forecast()
 elif active_view == "Optimization":
     if not has_permission(current_user, "optimization.view"):
         st.error("⛔ Access Denied.")
     else:
+        from ui.views.optimization import show_optimization
         show_optimization()
 elif active_view == "What-if Simulator":
     if not has_permission(current_user, "simulator.view"):
         st.error("⛔ Access Denied.")
     else:
+        from ui.views.simulator import show_simulator
         show_simulator()
 elif active_view == "Decision Log":
     if not has_permission(current_user, "decisions.manage"):
         st.error("⛔ Access Denied.")
     else:
+        from ui.views.decision_log import show_decision_log
         show_decision_log()
 elif active_view in ["Historical Data & Records", "PostgreSQL Explorer"]:
     if not has_permission(current_user, "audit.view"):
         st.error("⛔ Access Denied.")
     else:
+        from ui.views.postgres_explorer import show_historical_data_view
         show_historical_data_view()
 elif active_view in ["Settings", "Settings & Access Management"]:
     if not has_permission(current_user, "users.manage"):
         st.error("⛔ Access Denied: Administrator role required.")
     else:
+        from ui.views.settings_view import show_settings_view
         show_settings_view()
 elif active_view == "Inventory Forecasting":
     from ui.components import render_top_nav, render_footer
