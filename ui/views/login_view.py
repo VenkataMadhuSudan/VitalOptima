@@ -175,9 +175,9 @@ def _get_login_static_css() -> str:
 
     [data-testid="stAppViewContainer"]:has(.vo-login-revealed-marker) .vo-ecg-band {
         order: 1;
-        height: clamp(78px, 10.5vh, 96px);
-        margin-top: 0;
-        margin-bottom: 0.1rem;
+        height: clamp(68px, 9vh, 84px);
+        margin-top: 0.6rem;
+        margin-bottom: -0.15rem;
     }
 
     .vo-ecg-svg {
@@ -362,6 +362,7 @@ def _get_login_static_css() -> str:
 
     [data-testid="stAppViewContainer"]:has(.vo-login-revealed-marker) .vo-heart-2d {
         font-size: clamp(3.1rem, 6.2vh, 3.8rem);
+        transform: translateY(5px);
     }
 
     @keyframes vo-heart-reveal {
@@ -588,26 +589,56 @@ def _get_login_static_css() -> str:
         }
     }
 
-    /* Unified Glassmorphism Login Card Reveal */
+    /* iPhone-style Liquid Glass Login Card */
     div[class*="st-key-login_glass_card"] {
         width: 100% !important;
-        max-width: 440px !important;
+        max-width: 392px !important;
         margin: 0 auto !important;
         position: relative !important;
         z-index: 3 !important;
         overflow: hidden !important;
-        gap: 0.4rem !important;
-        background: rgba(255, 255, 255, 0.88) !important;
-        backdrop-filter: blur(16px) saturate(150%) !important;
-        -webkit-backdrop-filter: blur(16px) saturate(150%) !important;
-        border: 1px solid rgba(203, 213, 225, 0.85) !important;
-        border-radius: 18px !important;
-        padding: 1.05rem 1.35rem 1rem 1.35rem !important;
+        gap: 0.28rem !important;
+        background: linear-gradient(
+            135deg,
+            rgba(255, 255, 255, 0.42) 0%,
+            rgba(241, 245, 249, 0.24) 50%,
+            rgba(226, 232, 240, 0.28) 100%
+        ) !important;
+        backdrop-filter: blur(8px) saturate(190%) contrast(104%) !important;
+        -webkit-backdrop-filter: blur(8px) saturate(190%) contrast(104%) !important;
+        border: 1.5px solid rgba(255, 255, 255, 0.92) !important;
+        border-radius: 22px !important;
+        padding: 0.85rem 1.15rem 0.8rem 1.15rem !important;
         box-shadow:
-            0 20px 46px -14px rgba(15, 23, 42, 0.12),
-            0 8px 24px -8px rgba(37, 99, 235, 0.1),
-            0 0 0 1px rgba(59, 130, 246, 0.08),
-            inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+            0 24px 52px -16px rgba(15, 23, 42, 0.16),
+            0 10px 24px -8px rgba(15, 23, 42, 0.08),
+            0 0 0 1px rgba(15, 23, 42, 0.07),
+            inset 0 2px 3px rgba(255, 255, 255, 1),
+            inset 2px 0 4px rgba(255, 255, 255, 0.78),
+            inset 0 -3px 6px rgba(148, 163, 184, 0.2),
+            inset -2px 0 5px rgba(148, 163, 184, 0.12) !important;
+    }
+
+    div[class*="st-key-login_glass_card"]::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: 22px;
+        pointer-events: none;
+        z-index: 0;
+        background: linear-gradient(
+            126deg,
+            rgba(255, 255, 255, 0.72) 0%,
+            rgba(255, 255, 255, 0.16) 26%,
+            rgba(255, 255, 255, 0) 52%,
+            rgba(148, 163, 184, 0.08) 82%,
+            rgba(255, 255, 255, 0.36) 100%
+        );
+    }
+
+    div[class*="st-key-login_glass_card"] > * {
+        position: relative;
+        z-index: 1;
     }
 
     div[class*="st-key-login_glass_card"] [data-testid="stMarkdownContainer"] {
@@ -639,15 +670,21 @@ def _get_login_static_css() -> str:
     }
 
     div[class*="st-key-login_glass_card"] [data-baseweb="input"] {
-        background: #FFFFFF !important;
-        border: 1px solid #CBD5E1 !important;
-        border-radius: 10px !important;
-        transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+        background: rgba(241, 245, 249, 0.45) !important;
+        backdrop-filter: blur(6px) !important;
+        -webkit-backdrop-filter: blur(6px) !important;
+        border: 1px solid rgba(255, 255, 255, 0.85) !important;
+        box-shadow:
+            0 0 0 1px rgba(148, 163, 184, 0.22),
+            inset 0 1px 2px rgba(15, 23, 42, 0.06) !important;
+        border-radius: 12px !important;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease !important;
     }
 
     div[class*="st-key-login_glass_card"] [data-baseweb="input"]:focus-within {
+        background: rgba(255, 255, 255, 0.78) !important;
         border-color: #2563EB !important;
-        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14) !important;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15) !important;
     }
 
     div[class*="st-key-login_glass_card"] [data-baseweb="input"] input {
@@ -672,7 +709,7 @@ def _get_login_static_css() -> str:
         border: none !important;
         color: #FFFFFF !important;
         font-weight: 600 !important;
-        min-height: 42px !important;
+        min-height: 38px !important;
         box-shadow: 0 8px 20px -6px rgba(37, 99, 235, 0.42) !important;
         transition: transform 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease !important;
     }
@@ -688,21 +725,27 @@ def _get_login_static_css() -> str:
         filter: brightness(1.04) !important;
     }
 
-    /* Quick Demo Access secondary pills */
+    /* Quick Demo Access secondary glass pills */
     div[class*="st-key-quick_admin_btn"] button,
     div[class*="st-key-quick_admit_btn"] button {
-        border-radius: 10px !important;
-        background: #F8FAFC !important;
-        border: 1px solid #CBD5E1 !important;
+        border-radius: 12px !important;
+        background: rgba(248, 250, 252, 0.48) !important;
+        backdrop-filter: blur(8px) !important;
+        -webkit-backdrop-filter: blur(8px) !important;
+        border: 1px solid rgba(255, 255, 255, 0.88) !important;
+        box-shadow:
+            0 0 0 1px rgba(148, 163, 184, 0.22),
+            0 4px 10px -4px rgba(15, 23, 42, 0.06),
+            inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
         color: #1E293B !important;
-        min-height: 38px !important;
+        min-height: 34px !important;
         transition: all 0.2s ease !important;
     }
 
     div[class*="st-key-quick_admin_btn"] button p,
     div[class*="st-key-quick_admit_btn"] button p {
         color: #1E293B !important;
-        font-size: 0.78rem !important;
+        font-size: 0.72rem !important;
         font-weight: 600 !important;
     }
 
@@ -870,9 +913,9 @@ def _render_login_card(is_demo_mode: bool):
     """Render the glassmorphic login card with full credential & quick demo authentication."""
     with st.container(key="login_glass_card", border=False):
         st.markdown(
-            '<div style="margin-bottom:0.55rem;">'
-            '<h4 style="margin:0;color:#0F172A;font-weight:700;font-size:1.1rem;">Sign in to your account</h4>'
-            '<p style="margin:0.15rem 0 0 0;font-size:0.8rem;color:#64748B;">Enter your credentials to access the platform.</p>'
+            '<div style="margin-bottom:0.3rem;">'
+            '<h4 style="margin:0;color:#0F172A;font-weight:700;font-size:1.02rem;">Sign in to your account</h4>'
+            '<p style="margin:0.1rem 0 0 0;font-size:0.76rem;color:#64748B;">Enter your credentials to access the platform.</p>'
             '</div>',
             unsafe_allow_html=True,
         )
@@ -916,9 +959,9 @@ def _render_login_card(is_demo_mode: bool):
         # One-Click Demo Access (only in development / demo mode)
         if is_demo_mode:
             st.markdown(
-                '<div style="display:flex;align-items:center;gap:0.65rem;padding:0.5rem 0 0.4rem 0;min-height:26px;">'
+                '<div style="display:flex;align-items:center;gap:0.6rem;padding:0.35rem 0 0.28rem 0;min-height:22px;">'
                 '<div style="flex:1;height:1px;background:rgba(148,163,184,0.35);"></div>'
-                '<span style="font-size:0.7rem;color:#64748B;font-weight:600;letter-spacing:0.04em;line-height:1.3;white-space:nowrap;">QUICK DEMO ACCESS</span>'
+                '<span style="font-size:0.66rem;color:#64748B;font-weight:600;letter-spacing:0.04em;line-height:1.3;white-space:nowrap;">QUICK DEMO ACCESS</span>'
                 '<div style="flex:1;height:1px;background:rgba(148,163,184,0.35);"></div>'
                 '</div>',
                 unsafe_allow_html=True,
@@ -941,7 +984,7 @@ def _render_login_card(is_demo_mode: bool):
                         st.error("❌ Unable to sign in as Admission Officer. Check account status.")
 
             st.markdown("""
-            <div style="margin-top: 0.55rem; padding: 0.6rem 0.8rem; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; font-size: 0.74rem;">
+            <div style="margin-top: 0.38rem; padding: 0.48rem 0.7rem; background: rgba(241, 245, 249, 0.44); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border: 1px solid rgba(255, 255, 255, 0.85); box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.85); border-radius: 10px; font-size: 0.7rem;">
                 <div style="font-weight: 700; color: #1E293B; margin-bottom: 0.25rem;">📋 Demo Credentials:</div>
                 <div style="display: flex; justify-content: space-between; margin-bottom: 0.18rem; gap: 0.5rem; flex-wrap: wrap;">
                     <span><b>Admin:</b> <code>admin</code></span>
