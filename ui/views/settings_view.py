@@ -5,11 +5,9 @@ audit security events, and manage role credentials.
 """
 import streamlit as st
 import pandas as pd
-from datetime import datetime
 from config import HOSPITAL_NAME, ADMIN_USER, ADMIN_INITIALS, get_system_timestamp
 from services.auth_service import (
-    get_current_user, require_permission, has_permission,
-    get_all_users, create_new_user, toggle_user_status, delete_user,
+    get_current_user, require_permission, get_all_users, create_new_user, toggle_user_status, delete_user,
     update_user_password, update_user_profile, validate_password_complexity,
     get_recent_audit_logs, ROLE_ADMIN, ROLE_ADMISSION_OFFICER
 )
@@ -215,7 +213,7 @@ def show_settings_view():
                     # PART 2: PASSWORD MANAGEMENT (ANY OFFICER OR YOURSELF)
                     # ---------------------------------------------------------
                     st.markdown("<hr style='margin: 0.85rem 0 0.75rem 0; border: none; border-top: 1px dashed #CBD5E1;'/>", unsafe_allow_html=True)
-                    
+
                     pw_header = "🔑 Change Your Administrator Password" if is_self else f"🔑 Change Password for {selected_username} ({selected_obj.get('full_name')})"
                     pw_desc = (
                         "Update your administrator password. The new password will take effect immediately for future logins."
@@ -356,7 +354,7 @@ def show_settings_view():
         with col_info:
             with st.container(border=True):
                 st.markdown("<div style='font-size: 0.88rem; font-weight: 700; color: #1E293B; margin-bottom: 0.45rem;'>🔐 Role-Based Permission Scope</div>", unsafe_allow_html=True)
-                
+
                 st.markdown("""
                 <div style="background: #F8FAFC; border-radius: 8px; border: 1px solid #E2E8F0; padding: 0.75rem; font-size: 0.78rem; color: #334155; line-height: 1.55;">
                     <b style="color: #1E60F2;">👑 ADMIN Capabilities:</b>

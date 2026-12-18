@@ -6,7 +6,6 @@ with idempotency guarantees and exponential retry tracking.
 """
 import sys
 import argparse
-import sqlite3
 from pathlib import Path
 from datetime import datetime
 

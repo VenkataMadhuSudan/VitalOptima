@@ -3,24 +3,18 @@ VitalOptima Hospital Command Center Dashboard View
 Pixel-accurate, zero-gap recreation of the target hospital operations dashboard.
 """
 import streamlit as st
-import pandas as pd
-from pathlib import Path
 from config import (
     HOSPITAL_NAME, ADMIN_INITIALS, ADMIN_USER,
-    ASSETS_DIR, DATA_DIR,
-    get_system_timestamp, get_greeting,
+    ASSETS_DIR, get_system_timestamp, get_greeting,
     GENERAL_BEDS_TOTAL, GENERAL_BEDS_OCCUPIED, GENERAL_BEDS_AVAILABLE, GENERAL_BEDS_RATE,
     ICU_BEDS_TOTAL, ICU_BEDS_OCCUPIED, ICU_BEDS_AVAILABLE, ICU_BEDS_RATE,
-    STAFF_TOTAL, STAFF_SCHEDULED, STAFF_AVAILABLE, STAFF_ASSIGNED, STAFF_SHORTAGE, STAFF_RATE,
-    OR_TOTAL, OR_OPERATIONAL, OR_UNAVAILABLE, OR_SCHEDULED, OR_AVAILABLE_SLOTS, OR_RATE
+    STAFF_TOTAL, STAFF_AVAILABLE, STAFF_RATE,
+    OR_TOTAL, OR_OPERATIONAL, OR_AVAILABLE_SLOTS, OR_RATE
 )
 from ui.components import (
     render_top_nav, render_welcome_header, render_kpi_card_compact,
-    create_predicted_vs_actual_chart, render_forecast_confidence_panel,
-    render_compact_active_alerts, render_compact_ai_recommendation,
-    render_before_after_cards, create_optimization_impact_chart,
-    render_recent_forecasts_table, render_whatif_simulator_card,
-    render_footer
+    create_predicted_vs_actual_chart, render_before_after_cards, create_optimization_impact_chart,
+    render_recent_forecasts_table, render_footer
 )
 
 from datetime import timedelta

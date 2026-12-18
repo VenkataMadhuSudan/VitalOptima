@@ -65,7 +65,6 @@ ROLE_PERMISSIONS: Dict[str, Set[str]] = {
 
 
 import json
-import threading
 
 # Re-entrant thread lock for serialized append-only audit logging
 _AUDIT_LOG_LOCK = threading.RLock()

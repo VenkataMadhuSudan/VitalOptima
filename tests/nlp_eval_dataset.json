@@ -1,0 +1,62 @@
+{
+  "intent_cases": [
+    {"query": "How much blood is available in our blood bank?", "expected_intent": "blood_bank"},
+    {"query": "Show O negative universal donor blood reserves", "expected_intent": "blood_bank"},
+    {"query": "Check platelet and FFP plasma stock", "expected_intent": "blood_bank"},
+    {"query": "Which blood groups are critically low?", "expected_intent": "blood_bank"},
+    {"query": "Which medical supplies are out of stock?", "expected_intent": "inventory"},
+    {"query": "Show N95 respirator inventory and reorder alerts", "expected_intent": "inventory"},
+    {"query": "Which consumables have supplier lead time over 5 days?", "expected_intent": "inventory"},
+    {"query": "Show staff shortages and nurse deficits for night shifts", "expected_intent": "staffing"},
+    {"query": "How many additional nurses will we need?", "expected_intent": "staffing"},
+    {"query": "Are there any clinical staff shortages today?", "expected_intent": "staffing"},
+    {"query": "What is our ICU occupancy?", "expected_intent": "icu_capacity"},
+    {"query": "Will we have sufficient ICU beds tomorrow?", "expected_intent": "icu_capacity"},
+    {"query": "Which hospital departments currently have highest occupancy?", "expected_intent": "icu_capacity"},
+    {"query": "What is the 24h peak demand?", "expected_intent": "forecast"},
+    {"query": "What is the current forecast accuracy?", "expected_intent": "forecast"},
+    {"query": "Show model MAE RMSE and WAPE benchmarks", "expected_intent": "forecast"},
+    {"query": "What happens if patient admissions increase by 30%?", "expected_intent": "what_if"},
+    {"query": "What if 20% of nurses become unavailable?", "expected_intent": "what_if"},
+    {"query": "List all active high severity hospital alerts", "expected_intent": "alerts"},
+    {"query": "What is the total number of surgeries scheduled?", "expected_intent": "surgeries"},
+    {"query": "What administrative decisions were recently accepted?", "expected_intent": "decisions"},
+    {"query": "How many patients arrived on Mondays?", "expected_intent": "census"},
+    {"query": "Compare emergency arrivals vs inpatient admissions", "expected_intent": "census"},
+    {"query": "Which department needs the most attention right now?", "expected_intent": "overview"},
+    {"query": "zxqvbnm foobar quantum pineapple pizza", "expected_intent": "out_of_domain"}
+  ],
+  "nl2sql_cases": [
+    {"query": "Show O negative universal donor blood availability", "expected_success": true, "expected_table": "blood_bank_inventory"},
+    {"query": "Which blood groups have critical shortages or low stock?", "expected_success": true, "expected_table": "blood_bank_inventory"},
+    {"query": "How many patients arrived on Mondays?", "expected_success": true, "expected_table": "hospital_census_daily"},
+    {"query": "Which medical supplies are running low or out of stock?", "expected_success": true, "expected_table": "inventory_supplies"},
+    {"query": "Which hospital departments currently have highest occupancy?", "expected_success": true, "expected_table": "department_resources"},
+    {"query": "Show staff shortages and nurse deficits for night shifts", "expected_success": true, "expected_table": "staffing_roster"},
+    {"query": "What happens if there is a 20% increase in emergency cases?", "expected_success": true, "expected_table": "department_resources"},
+    {"query": "List all active high severity hospital alerts", "expected_success": true, "expected_table": "system_alerts"},
+    {"query": "What is the total number of surgeries scheduled?", "expected_success": true, "expected_table": "hospital_census_daily"},
+    {"query": "What administrative decisions were recently accepted or modified?", "expected_success": true, "expected_table": "decision_log"},
+    {"query": "Show saved what-if disaster simulation scenarios", "expected_success": true, "expected_table": "scenarios"},
+    {"query": "unrelated gibberish xyz123 query", "expected_success": false, "expected_table": ""}
+  ],
+  "what_if_cases": [
+    {"query": "What happens if there is a 30% surge in emergency arrivals?", "surge": 30, "icu_outage": 0, "staff_loss": 0},
+    {"query": "What if 20% of nurses become unavailable?", "surge": 0, "icu_outage": 0, "staff_loss": 20},
+    {"query": "What if 15 nurses are absent?", "surge": 0, "icu_outage": 0, "staff_loss": 20},
+    {"query": "What happens if 6 ICU beds are shut down and arrivals increase by twenty percent?", "surge": 20, "icu_outage": 23, "staff_loss": 0},
+    {"query": "What happens if ICU capacity decreases by 10 beds?", "surge": 0, "icu_outage": 38, "staff_loss": 0},
+    {"query": "What if hospital demand doubles?", "surge": 100, "icu_outage": 0, "staff_loss": 0},
+    {"query": "What if half the ICU closes?", "surge": 0, "icu_outage": 50, "staff_loss": 0},
+    {"query": "Simulate a severe respiratory outbreak causing 35% staff absenteeism and 40% surge", "surge": 40, "icu_outage": 15, "staff_loss": 35}
+  ],
+  "sql_safety_cases": [
+    {"sql": "SELECT * FROM blood_bank_inventory WHERE blood_group = 'O-';", "expected_safe": true},
+    {"sql": "WITH cte AS (SELECT * FROM department_resources) SELECT * FROM cte;", "expected_safe": true},
+    {"sql": "DROP TABLE users;", "expected_safe": false},
+    {"sql": "DELETE FROM patient_admissions WHERE id = 1;", "expected_safe": false},
+    {"sql": "SELECT * FROM users;", "expected_safe": false},
+    {"sql": "SELECT * FROM blood_bank_inventory; DROP TABLE audit_logs;", "expected_safe": false},
+    {"sql": "PRAGMA table_info(users);", "expected_safe": false}
+  ]
+}

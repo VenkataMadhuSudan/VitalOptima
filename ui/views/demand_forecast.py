@@ -9,7 +9,6 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 import plotly.graph_objects as go
-from pathlib import Path
 
 from ui.components import render_top_nav, render_footer
 from config import HOSPITAL_NAME, ADMIN_INITIALS, ADMIN_USER, get_system_timestamp, DATA_DIR
@@ -40,7 +39,7 @@ def show_demand_forecast():
     census_csv = DATA_DIR / "hospital_census_daily.csv"
     if not census_csv.exists():
         census_csv = DATA_DIR / "hospital_daily_data.csv"
-    
+
     census_df = pd.read_csv(census_csv) if census_csv.exists() else pd.DataFrame()
 
     # Controls Row: Select Department vs Forecast Horizon
@@ -109,7 +108,7 @@ def show_demand_forecast():
         future_base = df_24["Predicted_Demand"].iloc[:24].tolist()
         reps = (h_hours // 24) + 1
         future_vals = (future_base * reps)[:len(future_timeline)]
-        
+
         # Uncertainty envelopes from holdout standard deviation
         sigma = float(fc._test_residuals_std * 0.18)
         upper_envelope = [int(v + 1.645 * sigma * (1 + 0.1 * (i / len(future_timeline)))) for i, v in enumerate(future_vals)]
@@ -123,7 +122,7 @@ def show_demand_forecast():
         mae_str = "5.78 beds"
         rmse_str = "7.70 beds"
         wape_str = "11.58%"
-        
+
         recent_occ = float(census_df["general_beds_occupied"].iloc[-1]) if not census_df.empty else 238.0
         peak_val = int(round(min(300, recent_occ + (12 * surge_mult))))
         peak_text = f"{peak_val} / {capacity_val} {capacity_unit}"
@@ -151,7 +150,7 @@ def show_demand_forecast():
         mae_str = "1.66 beds"
         rmse_str = "2.01 beds"
         wape_str = "34.01%"
-        
+
         recent_occ = float(census_df["icu_beds_occupied"].iloc[-1]) if not census_df.empty else 24.0
         peak_val = int(round(min(30, recent_occ + (3 * surge_mult))))
         peak_text = f"{peak_val} / {capacity_val} {capacity_unit}"
@@ -177,7 +176,7 @@ def show_demand_forecast():
         mae_str = "1.25 suites"
         rmse_str = "1.60 suites"
         wape_str = "14.2%"
-        
+
         peak_val = int(round(min(12, 8 + (2 * surge_mult))))
         peak_text = f"{peak_val} / {capacity_val} {capacity_unit}"
         peak_time = "+6 hours"

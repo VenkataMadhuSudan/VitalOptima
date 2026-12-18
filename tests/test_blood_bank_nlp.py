@@ -5,7 +5,6 @@ NLP natural language query routing, sub-intent detection (O-, Platelets, Shortag
 and AI assistant contextual response generation.
 """
 
-import os
 import sys
 import unittest
 from pathlib import Path
@@ -15,7 +14,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from db.postgres import load_blood_bank_dataset, test_connection, run_custom_query
+from db.postgres import load_blood_bank_dataset
 from db.database import get_sqlite_connection, init_db
 from db.nlp_query import process_natural_language_query
 from services.dashboard_summarizer import handle_dashboard_qa_request

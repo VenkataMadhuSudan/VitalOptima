@@ -10,7 +10,7 @@ from db.postgres import load_department_resources_dataset, load_staffing_roster_
 
 def show_resource_mgmt():
     render_top_nav(HOSPITAL_NAME, get_system_timestamp(), ADMIN_INITIALS, ADMIN_USER)
-    
+
     st.markdown("""
     <div style="margin-bottom: 1.5rem;">
         <h2 style="font-weight: 800; color: #0F172A; margin-bottom: 0.25rem;">Resource Management</h2>
@@ -29,7 +29,7 @@ def show_resource_mgmt():
 
     with tab1:
         st.markdown("#### Inpatient Ward & Critical Care Capacity Matrix")
-        
+
         # Calculate real totals from department_resources.csv
         bed_rows = df_resources[df_resources["resource_type"].isin(["General Bed", "ICU Bed"])]
         total_beds = int(bed_rows["total_capacity"].sum())
@@ -37,7 +37,7 @@ def show_resource_mgmt():
         avail_beds = int(bed_rows["available_capacity"].sum())
         unavail_beds = int(bed_rows["unavailable_capacity"].sum())
         occ_rate = round((occupied_beds / total_beds) * 100, 1) if total_beds > 0 else 0
-        
+
         c1, c2, c3, c4 = st.columns(4)
         with c1:
             st.metric("Total Licensed Beds", f"{total_beds}", delta="300 Gen + 30 ICU")
@@ -49,7 +49,7 @@ def show_resource_mgmt():
             st.metric("Unavailable / Maint.", f"{unavail_beds}", delta="Sanitization Hold", delta_color="inverse")
 
         st.markdown("<div style='height: 0.75rem;'></div>", unsafe_allow_html=True)
-        
+
         # Formatted presentation table
         display_df = df_resources.copy()
         display_df["Utilization %"] = ((display_df["occupied_capacity"] / display_df["total_capacity"]) * 100).round(1).astype(str) + "%"
@@ -64,7 +64,7 @@ def show_resource_mgmt():
             "staffed_capacity": "Staffed Beds",
             "forecast_demand": "Forecast Demand"
         })
-        
+
         st.dataframe(
             display_df,
             width="stretch",
@@ -77,22 +77,22 @@ def show_resource_mgmt():
         if not df_roster.empty:
             df_roster["date"] = df_roster["date"].astype(str)
             dates = sorted(df_roster["date"].unique())
-            
+
             sc1, sc2 = st.columns([1.5, 3.5])
             with sc1:
                 selected_date = st.selectbox("Select Roster Schedule Date:", options=dates, index=0)
-                
+
             day_roster = df_roster[df_roster["date"] == selected_date]
-            
+
             # Shift summaries
             morning_df = day_roster[day_roster["shift"] == "Morning"]
             evening_df = day_roster[day_roster["shift"] == "Evening"]
             night_df = day_roster[day_roster["shift"] == "Night"]
-            
+
             m_avail, m_req = int(morning_df["available_count"].sum()), int(morning_df["required_count"].sum())
             e_avail, e_req = int(evening_df["available_count"].sum()), int(evening_df["required_count"].sum())
             n_avail, n_req = int(night_df["available_count"].sum()), int(night_df["required_count"].sum())
-            
+
             s1, s2, s3 = st.columns(3)
             with s1:
                 delta_m = f"{m_avail - m_req} Deficit" if m_avail < m_req else "Full Coverage"
@@ -103,9 +103,9 @@ def show_resource_mgmt():
             with s3:
                 delta_n = f"{n_avail - n_req} Deficit" if n_avail < n_req else "Full Coverage"
                 st.metric("Night Shift (23:00 - 07:00)", f"{n_avail} / {n_req} Staff", delta=delta_n, delta_color="normal" if n_avail >= n_req else "inverse")
-            
+
             st.markdown("<div style='height: 0.5rem;'></div>", unsafe_allow_html=True)
-            
+
             # Detailed roster table
             formatted_roster = day_roster[[
                 "shift", "department", "staff_role", "available_count", "required_count",
@@ -119,9 +119,9 @@ def show_resource_mgmt():
                 "maximum_permitted_working_hours": "Max Hours/Wk",
                 "minimum_rest_hours_between_shifts": "Min Rest (Hrs)"
             })
-            
+
             st.dataframe(formatted_roster, width="stretch", hide_index=True)
-            
+
             if n_avail < n_req:
                 st.warning(f"⚠️ **Night Shift Staffing Deficit ({selected_date}):** Night shift has {n_req - n_avail} unstaffed positions. Review OR and ICU float nurse allocations.")
         else:
@@ -130,7 +130,7 @@ def show_resource_mgmt():
     with tab3:
         st.markdown("#### Operating Suite Utilization & Scheduling")
         or_rows = df_resources[df_resources["resource_type"] == "Operating Room"]
-        
+
         oc1, oc2, oc3 = st.columns(3)
         with oc1:
             st.metric("Total Operating Theatres", "12 Suites", delta="Main (8), Day (2), Emergency (2)")
@@ -138,9 +138,9 @@ def show_resource_mgmt():
             st.metric("Suites In Active Surgery", "8 Active", delta="66.7% Utilization")
         with oc3:
             st.metric("Available Urgent Slots", "3 Standby", delta="1 Maintenance hold", delta_color="normal")
-            
+
         st.markdown("<div style='height: 0.5rem;'></div>", unsafe_allow_html=True)
-        
+
         # Room by room breakdown
         or_schedule = pd.DataFrame([
             {"Suite ID": "OR-MAIN-1", "Department": "Main Theatre", "Specialty": "Cardiothoracic", "Status": "🔴 In Surgery", "Occupied": "Yes", "Staffed": "Yes", "Forecast Demand": "High"},

@@ -3,7 +3,6 @@ VitalOptima - Data Sync and Schema Migration Script for PostgreSQL
 Initializes all PostgreSQL tables on Neon and syncs all CSV datasets.
 """
 import sys
-import os
 from pathlib import Path
 
 # Ensure UTF-8 output on Windows
@@ -20,14 +19,14 @@ def main():
     print("=" * 60)
     print("VitalOptima - Neon PostgreSQL Migration & Data Sync")
     print("=" * 60)
-    
+
     print("\n[Step 1/3] Testing PostgreSQL Cloud Connectivity...")
     ok, info = test_connection()
     if not ok:
         print(f"FAILED Connection error: {info.get('error')}")
         sys.exit(1)
-        
-    print(f"SUCCESS! Connected to Neon PostgreSQL:")
+
+    print("SUCCESS! Connected to Neon PostgreSQL:")
     print(f"   Database : {info.get('database')}")
     print(f"   User     : {info.get('user')}")
     print(f"   Latency  : {info.get('latency_ms')} ms")

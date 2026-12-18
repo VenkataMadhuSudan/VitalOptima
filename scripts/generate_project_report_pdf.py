@@ -1006,7 +1006,7 @@ def get_base64_image(image_path: Path) -> str:
 
 def main():
     print("=== Generating VitalOptima Professional Project Report PDF ===")
-    
+
     # 1. Read Template (Inlined or external)
     if TEMPLATE_HTML.exists():
         with open(TEMPLATE_HTML, "r", encoding="utf-8") as f:
@@ -1040,7 +1040,7 @@ def main():
     edge_path = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
     if not os.path.exists(edge_path):
         edge_path = r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"
-    
+
     if not os.path.exists(edge_path):
         # Fallback to Google Chrome
         edge_path = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
@@ -1067,8 +1067,8 @@ def main():
         pdf_size = OUTPUT_PDF.stat().st_size
         with open(OUTPUT_PDF, "rb") as f:
             pdf_bytes = f.read()
-        pages = len(re.findall(b'/Type\s*/Page[^s]', pdf_bytes))
-        print(f"\n[SUCCESS] Project Report PDF generated successfully!")
+        pages = len(re.findall(rb'/Type\s*/Page[^s]', pdf_bytes))
+        print("\n[SUCCESS] Project Report PDF generated successfully!")
         print(f" - Path: {OUTPUT_PDF}")
         print(f" - File Size: {pdf_size / (1024 * 1024):.2f} MB ({pdf_size} bytes)")
         print(f" - Total Pages: {pages} pages (Target: 5-8 pages)")

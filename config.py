@@ -1,7 +1,6 @@
 """
 VitalOptima Configuration and Constants
 """
-import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -65,7 +64,7 @@ def get_greeting(user_name: str = "Admin") -> tuple[str, str]:
     now = get_ist_now()
     hour = now.hour
     shift = get_current_shift()
-    
+
     if 5 <= hour < 12:
         title = f"Good morning, {user_name}"
         subtitle = f"{shift['icon']} {shift['name']} active ({shift['hours']}). Here's your hospital census overview for today."

@@ -9,7 +9,7 @@ if str(PROJECT_ROOT) not in sys.path:
 import numpy as np
 import pandas as pd
 
-from models.forecaster import DemandForecaster, DIURNAL_WEIGHTS_24H
+from models.forecaster import DemandForecaster
 from config import DATA_DIR
 
 
@@ -50,19 +50,19 @@ class TestForecastIntegrity(unittest.TestCase):
         with zero unobserved lookahead.
         """
         df, cols = self.forecaster._prepare_features(self.raw_df)
-        
+
         # In prepared features, first 7 rows were dropped to prevent unobserved backfill
         # So row 10 in prepared df corresponds to row 17 in raw sorted df
         sorted_raw = self.raw_df.sort_values("date").reset_index(drop=True)
-        
+
         for idx in [5, 10, 20, 50, 100]:
             raw_idx = idx + 7  # offset by 7 warmup rows
             expected_lag1 = sorted_raw.loc[raw_idx - 1, "emergency_arrivals"]
             expected_lag7 = sorted_raw.loc[raw_idx - 7, "emergency_arrivals"]
-            
+
             actual_lag1 = df.loc[idx, "lag_1_arrivals"]
             actual_lag7 = df.loc[idx, "lag_7_arrivals"]
-            
+
             self.assertEqual(actual_lag1, expected_lag1)
             self.assertEqual(actual_lag7, expected_lag7)
 

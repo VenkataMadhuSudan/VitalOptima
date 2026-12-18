@@ -13,7 +13,6 @@ Validates:
 """
 import unittest
 import threading
-import sqlite3
 import time
 import sys
 from pathlib import Path
@@ -58,7 +57,7 @@ class TestAuditHashChain(unittest.TestCase):
     def test_tamper_detection_modified_content(self):
         """Verifies modification of event payload is immediately detected as digest mismatch."""
         log_audit_event("admin", "ADMIN", "tamper.payload.test", "TGT-P1", "user", "SUCCESS", "Original details")
-        
+
         cursor = self.conn.cursor()
         cursor.execute("SELECT id FROM audit_logs WHERE action = 'tamper.payload.test' ORDER BY id DESC LIMIT 1")
         row = cursor.fetchone()
@@ -160,7 +159,7 @@ class TestAuditHashChain(unittest.TestCase):
             t.join()
 
         self.assertEqual(len(errors), 0, f"Concurrent workers encountered errors: {errors}")
-        
+
         # Verify the complete chain remains unbroken
         res = verify_audit_log_chain()
         self.assertTrue(res["valid"], f"Concurrent writes corrupted chain: {res['details']}")

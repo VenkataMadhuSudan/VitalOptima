@@ -12,7 +12,6 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from models.scenario_optimizer import (
-    DemandScenario,
     ScenarioGenerator,
     StochasticResourceOptimizer,
     validate_stochastic_allocation

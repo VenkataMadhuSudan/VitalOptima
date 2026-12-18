@@ -67,9 +67,12 @@ def show_simulator():
         """, unsafe_allow_html=True)
 
         # LLM Engine Configuration Drawer (xAI Grok / Google Gemini / Local Engine)
-        active_gemini_key = st.session_state.get("gemini_api_key") or os.environ.get("XAI_API_KEY") or os.environ.get("GEMINI_API_KEY", "")
-        has_key = bool(active_gemini_key and str(active_gemini_key).strip())
-        is_grok = bool(os.environ.get("XAI_API_KEY") or (has_key and str(active_gemini_key).startswith("xai-")))
+        raw_key = st.session_state.get("gemini_api_key") or os.environ.get("XAI_API_KEY") or os.environ.get("GEMINI_API_KEY", "")
+        raw_key_clean = str(raw_key).strip() if raw_key else ""
+        is_grok = raw_key_clean.startswith("xai-")
+        is_gemini_or_openai = raw_key_clean.startswith("AIza") or raw_key_clean.startswith("sk-")
+        has_key = is_grok or is_gemini_or_openai
+        active_gemini_key = raw_key_clean if has_key else None
 
         if is_grok:
             engine_status_badge = "🟢 xAI Grok-2 Active (Cloud LLM)"
@@ -104,7 +107,7 @@ def show_simulator():
 
         # Quick Example Inquiries Chips
         st.markdown("<p style='font-size: 0.82rem; font-weight: 700; color: #475569; margin-bottom: 0.4rem;'>💡 Recommended Stress Test Questions:</p>", unsafe_allow_html=True)
-        
+
         chip_cols = st.columns(4)
         clicked_sim_query = None
 
@@ -292,7 +295,7 @@ def show_simulator():
 
                     elif intent == "vulnerability":
                         with k2:
-                            st.markdown(f"""
+                            st.markdown("""
                             <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 10px; min-height: 88px; padding: 0.65rem 0.9rem; box-shadow: 0 1px 3px rgba(0,0,0,0.02);">
                                 <div style="font-size: 0.75rem; font-weight: 600; color: #64748B;">First Failure Point</div>
                                 <div style="font-size: 1.45rem; font-weight: 800; color: #DC2626; margin: 0.1rem 0;">
@@ -305,7 +308,7 @@ def show_simulator():
                             """, unsafe_allow_html=True)
 
                         with k3:
-                            st.markdown(f"""
+                            st.markdown("""
                             <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 10px; min-height: 88px; padding: 0.65rem 0.9rem; box-shadow: 0 1px 3px rgba(0,0,0,0.02);">
                                 <div style="font-size: 0.75rem; font-weight: 600; color: #64748B;">Ward Breached At</div>
                                 <div style="font-size: 1.65rem; font-weight: 800; color: #D97706; margin: 0.1rem 0;">
@@ -376,7 +379,7 @@ def show_simulator():
 
                     # Dynamic Query-Intent Table Section with Dimension Switcher
                     st.markdown("<div style='height: 0.75rem;'></div>", unsafe_allow_html=True)
-                    
+
                     t_hdr_col, t_lens_col = st.columns([3, 2])
                     with t_hdr_col:
                         tbl_title = r.get("table_title", "📊 Simulation Stress Impact Breakdown")

@@ -8,30 +8,24 @@ from __future__ import annotations
 
 import streamlit as st
 import pandas as pd
-import numpy as np
 import plotly.express as px
 import plotly.graph_objects as go
 from datetime import datetime
 
-from config import HOSPITAL_NAME, ADMIN_INITIALS, ADMIN_USER, get_system_timestamp, DATA_DIR, ML_OUTPUTS_DIR
+from config import HOSPITAL_NAME, ADMIN_INITIALS, ADMIN_USER, get_system_timestamp
 from ui.components import render_top_nav, render_footer, render_metric_card
 from src.ai_analytics import (
     load_daily_census,
-    load_hospital_resources,
-    load_staff_roster,
-    load_inventory,
     load_forecast_outputs,
     build_evidence_package,
     run_deterministic_what_if,
 )
 from src.grok_client import (
-    is_grok_available,
     get_api_key,
     generate_grok_insights,
     generate_deterministic_insights,
     answer_agent_question,
     DEFAULT_MODEL,
-    XAI_BASE_URL,
 )
 
 
@@ -775,17 +769,14 @@ def show_ai_insights():
                         tool_badges = " ".join([f"<code style='background:#E2E8F0; color:#0F172A; padding:2px 6px; border-radius:4px;'>{t.get('tool', 'tool')}</code>" for t in tools])
                         tools_html = f"<div style='font-size:0.73rem; color:#64748B; margin-bottom:0.4rem;'><strong>Safe Tools Executed:</strong> {tool_badges}</div>"
 
-                    st.html(f"""
-                    <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 0.9rem; margin-bottom: 0.85rem; box-shadow: 0 1px 3px rgba(0,0,0,0.02);">
+                    with st.container(border=True):
+                        st.html(f"""
                         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.35rem;">
                             <span style="font-weight: 700; color: #1E60F2; font-size: 0.88rem;">🤖 VitalOptima AI:</span>
                             <span style="font-size: 0.7rem; color: #94A3B8;">Grounded Response</span>
                         </div>
                         {tools_html}
-                        <div style="font-size: 0.88rem; color: #1E293B; line-height: 1.5;">
-                            {msg['content']}
-                        </div>
-                    </div>
-                    """)
+                        """)
+                        st.markdown(msg['content'])
 
     render_footer()

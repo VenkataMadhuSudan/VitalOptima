@@ -8,7 +8,7 @@ and interactive parameter-safe contextual follow-up query engine.
 
 import time
 import streamlit as st
-from typing import Dict, Any, Optional
+from typing import Dict, Any
 from services.dashboard_summarizer import DashboardSummarizerService, handle_dashboard_qa_request
 from config import ADMIN_USER, get_ist_now
 
@@ -52,6 +52,11 @@ def render_floating_ai_assistant():
     # Inject dedicated styling for the floating trigger and panel
     st.html("""
     <style>
+    /* Hide Streamlit's 'Press Enter to submit form' hint overlapping text inputs */
+    [data-testid="InputInstructions"] {
+        display: none !important;
+    }
+
     /* =========================================================================
        FLOATING TRIGGER BUTTON (Fixed Bottom-Right)
        ========================================================================= */
@@ -473,7 +478,7 @@ def render_floating_ai_assistant():
         with st.form("form_ai_summary_qa", clear_on_submit=True):
             user_q = st.text_input(
                 "Follow-up Question",
-                placeholder="Ask about hospital resources (Press Enter or Send)...",
+                placeholder="Ask about hospital resources...",
                 label_visibility="collapsed",
                 key="ai_qa_text_input_box"
             )
@@ -559,7 +564,7 @@ def _build_plain_text_summary(summary: Dict[str, Any]) -> str:
     actions = summary.get("recommendedActions", [])
 
     lines = [
-        f"# VitalOptima Hospital Dashboard Summary",
+        "# VitalOptima Hospital Dashboard Summary",
         f"**Data As Of:** {summary.get('dataAsOf', 'N/A')} | **Mode:** {summary.get('provider', 'rule_based').title()}",
         "",
         f"## Overall Status: {ov.get('title', '')}",

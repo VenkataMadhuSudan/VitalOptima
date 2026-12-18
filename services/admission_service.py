@@ -3,12 +3,11 @@ VitalOptima Patient Admission, Resource Allocation & Discharge Service
 Provides ACID-compliant patient registration, safe bed allocation with concurrent conflict protection,
 idempotency checking, transactional resource recalculation, bed release upon discharge, and cross-user data synchronization telemetry.
 """
-import uuid
 import secrets
 import threading
 import sqlite3
 from datetime import datetime
-from typing import Optional, Dict, Any, List, Tuple, Set
+from typing import Optional, Dict, Any, List, Set
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -58,7 +57,7 @@ def bump_sync_version(entity_type: str = "global", actor: str = "system") -> int
                 (entity_type, 1, now_str, actor)
             )
             new_version = 1
-        
+
         # Also touch 'global'
         if entity_type != "global":
             cursor.execute("""
@@ -128,7 +127,7 @@ def get_all_departments() -> List[Dict[str, Any]]:
             return rows
     except Exception:
         pass
-    
+
     # Fallback to CSV
     csv_path = PROJECT_ROOT / "data" / "department_resources.csv"
     if csv_path.exists():
@@ -165,7 +164,7 @@ def get_occupied_bed_numbers(department: Optional[str] = None) -> Set[str]:
 def get_available_beds_for_department(department: str) -> List[str]:
     """Generates and returns available bed identifiers for a given clinical department."""
     occupied = get_occupied_bed_numbers(department)
-    
+
     # Prefix mapping
     prefixes = {
         "Medicine": "MED",
@@ -234,7 +233,7 @@ def create_patient_admission(
         raise ValueError("Patient full name is required.")
     if not department or not str(department).strip():
         raise ValueError("Clinical department selection is required.")
-    
+
     valid_types = {"Emergency", "Elective", "Urgent", "Transfer"}
     if admission_type not in valid_types:
         raise ValueError(f"Invalid admission type '{admission_type}'. Must be one of {valid_types}.")

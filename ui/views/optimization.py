@@ -7,7 +7,7 @@ import pandas as pd
 from config import HOSPITAL_NAME, ADMIN_INITIALS, ADMIN_USER, get_system_timestamp
 from ui.components import render_top_nav, render_footer
 from models.optimizer import ResourceOptimizer
-from db.database import log_decision, get_decision_logs
+from db.database import log_decision
 
 def show_optimization():
     render_top_nav(HOSPITAL_NAME, get_system_timestamp(), ADMIN_INITIALS, ADMIN_USER)
@@ -55,7 +55,7 @@ def show_optimization():
             """)
 
             btn_col1, btn_col2, btn_col3, btn_col4 = st.columns([1, 1, 1, 3])
-            
+
             with btn_col1:
                 if st.button("✅ Accept", key=f"acc_{rec['id']}", width="stretch"):
                     log_decision(
@@ -76,7 +76,7 @@ def show_optimization():
             if modify_clicked or st.session_state.get(f"show_mod_{rec['id']}", False):
                 st.session_state[f"show_mod_{rec['id']}"] = True
                 mod_text = st.text_input(f"Specify modification for {rec['id']}:", key=f"mod_in_{rec['id']}", placeholder="e.g. Reduce count to 3, route remaining 2 to surgical annex...")
-                mod_reason = st.text_input(f"Clinical or operational justification:", key=f"mod_rs_{rec['id']}", placeholder="e.g. Attending physician requested extra isolation buffer...")
+                mod_reason = st.text_input("Clinical or operational justification:", key=f"mod_rs_{rec['id']}", placeholder="e.g. Attending physician requested extra isolation buffer...")
                 if st.button("Save Modified Allocation", key=f"save_mod_{rec['id']}"):
                     log_decision(
                         category=rec["category"],

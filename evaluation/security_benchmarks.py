@@ -25,10 +25,9 @@ from services.auth_service import (
     ROLE_ADMIN,
     ROLE_ADMISSION_OFFICER,
     _FAILED_LOGINS,
-    _FAILED_LOGIN_LOCK,
-    MAX_FAILED_ATTEMPTS
+    _FAILED_LOGIN_LOCK
 )
-from src.agent_tools import execute_tool, TOOL_REGISTRY
+from src.agent_tools import execute_tool
 
 
 def run_security_benchmarks():

@@ -10,7 +10,7 @@ import sys
 import unittest
 import time
 from pathlib import Path
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 
 # Add project root to sys.path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -19,10 +19,8 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from services.dashboard_summarizer import (
     DashboardSummarizerService,
-    handle_dashboard_summary_request,
     handle_dashboard_qa_request,
-    _safe_div,
-    THRESHOLDS
+    _safe_div
 )
 
 

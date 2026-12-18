@@ -9,8 +9,6 @@ Validates:
 """
 import unittest
 import threading
-import sqlite3
-import time
 import sys
 from pathlib import Path
 
@@ -18,7 +16,6 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from config import DB_PATH
 from services.admission_service import create_patient_admission, discharge_patient, get_sqlite_conn
 from services.auth_service import (
     authenticate_user, hash_password, verify_password,
@@ -115,7 +112,7 @@ class TestAdmissionConcurrencyAndSecurity(unittest.TestCase):
         """
         test_uname = "temp_legacy_user"
         test_pwd = "Legacy@Password2026!"
-        
+
         # Create user with legacy 100,000 iterations
         legacy_hash, legacy_salt = hash_password(test_pwd, iterations=LEGACY_PBKDF2_ITERATIONS)
         cur = self.conn.cursor()
@@ -144,7 +141,8 @@ class TestAdmissionConcurrencyAndSecurity(unittest.TestCase):
         self.assertNotEqual(new_hash, legacy_hash)
 
         # Verify the new hash conforms to the 600k standard
-        import hashlib, secrets
+        import hashlib
+        import secrets
         recheck_600k = hashlib.pbkdf2_hmac('sha256', test_pwd.encode('utf-8'), new_salt.encode('utf-8'), DEFAULT_PBKDF2_ITERATIONS).hex()
         self.assertTrue(secrets.compare_digest(recheck_600k, new_hash))
 
