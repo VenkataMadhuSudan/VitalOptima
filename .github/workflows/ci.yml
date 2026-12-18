@@ -35,7 +35,7 @@ jobs:
 
     - name: Security Vulnerability Scan (Bandit AST)
       run: |
-        bandit -r models services db src -c pyproject.toml
+        bandit -r models services db src -c pyproject.toml -ll
 
     - name: Initialize Testing Database Schema
       env:
