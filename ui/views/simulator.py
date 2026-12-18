@@ -67,9 +67,12 @@ def show_simulator():
         """, unsafe_allow_html=True)
 
         # LLM Engine Configuration Drawer (xAI Grok / Google Gemini / Local Engine)
-        active_gemini_key = st.session_state.get("gemini_api_key") or os.environ.get("XAI_API_KEY") or os.environ.get("GEMINI_API_KEY", "")
-        has_key = bool(active_gemini_key and str(active_gemini_key).strip())
-        is_grok = bool(os.environ.get("XAI_API_KEY") or (has_key and str(active_gemini_key).startswith("xai-")))
+        raw_key = st.session_state.get("gemini_api_key") or os.environ.get("XAI_API_KEY") or os.environ.get("GEMINI_API_KEY", "")
+        raw_key_clean = str(raw_key).strip() if raw_key else ""
+        is_grok = raw_key_clean.startswith("xai-")
+        is_gemini_or_openai = raw_key_clean.startswith("AIza") or raw_key_clean.startswith("sk-")
+        has_key = is_grok or is_gemini_or_openai
+        active_gemini_key = raw_key_clean if has_key else None
 
         if is_grok:
             engine_status_badge = "🟢 xAI Grok-2 Active (Cloud LLM)"

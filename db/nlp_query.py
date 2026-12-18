@@ -9,6 +9,7 @@ import re
 import pandas as pd
 from datetime import datetime
 from db.postgres import run_custom_query, fetch_table_df, test_connection
+from src.nlp_intent import validate_readonly_sql, classify_hospital_intent
 
 SAMPLE_PROMPT_CHIPS = [
     "🩸 How much blood is available in our blood bank reserves?",
@@ -242,6 +243,11 @@ Only return the JSON.
         insights = data.get("insights", [])
 
         if not sql:
+            return None
+
+        is_safe, safety_reason = validate_readonly_sql(sql)
+        if not is_safe:
+            print(f"LLM NL2SQL blocked unsafe SQL ({safety_reason}). Falling back to deterministic engine.")
             return None
 
         # Execute query via resilient runner
@@ -981,8 +987,32 @@ ORDER BY emergency_arrivals ASC
 LIMIT {limit};"""
             summary = f"Lowest volume days recorded in census history (top {limit})."
 
-        # Standard census filter
+        # Standard census filter (only when query actually relates to census/hospital metrics)
         else:
+            has_census_domain_kw = any(
+                w in query_clean for w in [
+                    "census", "patient", "patients", "arrival", "arrivals",
+                    "admission", "admissions", "discharge", "discharges",
+                    "bed", "beds", "occupancy", "length of stay", "alos",
+                    "record", "records", "history", "historical", "daily",
+                    "weekend", "weekday", "hospital", "volume", "icu",
+                ]
+            )
+            pred_intent, pred_conf = classify_hospital_intent(raw_query, min_confidence=0.22)
+            if not has_census_domain_kw and not where_conds and pred_intent == "out_of_domain":
+                return {
+                    "success": False,
+                    "answer_summary": (
+                        "I couldn't map that question to a hospital operational dataset. "
+                        "Try asking about **bed occupancy**, **blood bank reserves**, **staff shortages**, "
+                        "**medical supplies**, **Monday arrivals**, or **active alerts**."
+                    ),
+                    "sql_query": "",
+                    "table_name": "",
+                    "df": pd.DataFrame(),
+                    "insights": [],
+                    "error": f"Unrecognized query intent (confidence={pred_conf})"
+                }
             where_str = f"WHERE {' AND '.join(where_conds)}" if where_conds else ""
             sql = f"""SELECT 
     date, 
@@ -998,6 +1028,19 @@ FROM hospital_census_daily
 ORDER BY date DESC
 LIMIT {limit};"""
             summary = f"Recent daily census records for {detected_day or ('weekend' if is_weekend else 'all days')} (showing {limit} records)."
+
+    # Validate generated SQL before execution
+    is_safe_sql, safety_err = validate_readonly_sql(sql)
+    if not is_safe_sql:
+        return {
+            "success": False,
+            "answer_summary": f"Query blocked by read-only SQL safety guard: {safety_err}",
+            "sql_query": "",
+            "table_name": table_name,
+            "df": pd.DataFrame(),
+            "insights": [],
+            "error": safety_err
+        }
 
     # Execute generated SQL query with safe SQLite fallback
     try:

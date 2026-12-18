@@ -52,6 +52,11 @@ def render_floating_ai_assistant():
     # Inject dedicated styling for the floating trigger and panel
     st.html("""
     <style>
+    /* Hide Streamlit's 'Press Enter to submit form' hint overlapping text inputs */
+    [data-testid="InputInstructions"] {
+        display: none !important;
+    }
+
     /* =========================================================================
        FLOATING TRIGGER BUTTON (Fixed Bottom-Right)
        ========================================================================= */
@@ -473,7 +478,7 @@ def render_floating_ai_assistant():
         with st.form("form_ai_summary_qa", clear_on_submit=True):
             user_q = st.text_input(
                 "Follow-up Question",
-                placeholder="Ask about hospital resources (Press Enter or Send)...",
+                placeholder="Ask about hospital resources...",
                 label_visibility="collapsed",
                 key="ai_qa_text_input_box"
             )

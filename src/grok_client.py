@@ -425,8 +425,8 @@ def answer_agent_question(
     executed_tools_trace: List[Dict[str, Any]] = []
     key = get_api_key(api_key)
 
-    # Deterministic handler if offline / missing key
-    if not key:
+    # Deterministic handler if offline / missing or non-xAI key
+    if not is_grok_available(api_key):
         answer, tools_used = _deterministic_qa_handler(question)
         return answer, tools_used
 
@@ -517,10 +517,26 @@ def _deterministic_qa_handler(question: str) -> Tuple[str, List[Dict[str, Any]]]
     tools_used = []
 
     # Scenario: What-if / surge simulation
-    if any(k in q for k in ["what if", "surge", "increase", "spike", "lost", "capacity drop", "simulate"]):
-        multiplier = 1.15 if "15%" in q else (1.25 if "25%" in q else 1.20)
-        days = 5 if "5 days" in q else 3
-        icu_lost = 2 if "icu" in q and "lost" in q else 0
+    if any(k in q for k in ["what if", "surge", "increase", "spike", "lost", "capacity drop", "simulate", "double"]):
+        m_pct = re.search(r'(\d+(?:\.\d+)?)\s*(?:%|percent(?:age)?|pct)', q)
+        if m_pct:
+            surge_pct = max(0.0, min(150.0, float(m_pct.group(1))))
+        elif "double" in q:
+            surge_pct = 100.0
+        else:
+            surge_pct = 20.0
+        multiplier = round(1.0 + (surge_pct / 100.0), 4)
+
+        m_days = re.search(r'(\d+)\s*days?', q)
+        days = max(1, min(7, int(m_days.group(1)))) if m_days else 3
+
+        m_icu = re.search(r'(\d+)\s*(?:icu\s*)?beds?', q)
+        if m_icu and "icu" in q:
+            icu_lost = max(0, min(26, int(m_icu.group(1))))
+        elif "icu" in q and ("lost" in q or "drop" in q or "close" in q):
+            icu_lost = 2
+        else:
+            icu_lost = 0
 
         sim = execute_tool("run_demand_what_if", {
             "surge_multiplier": multiplier,
@@ -529,16 +545,17 @@ def _deterministic_qa_handler(question: str) -> Tuple[str, List[Dict[str, Any]]]
         })
         tools_used.append({"tool": "run_demand_what_if", "args": {"surge_multiplier": multiplier, "surge_days": days, "icu_beds_lost": icu_lost}})
 
+        pct_display = int(round((multiplier - 1.0) * 100.0))
         ans = (
-            f"### Deterministic Simulation Results: Demand Surge (+{int((multiplier-1)*100)}% for {days} days)\n\n"
+            f"### Deterministic Simulation Results: Demand Surge (+{pct_display}% for {days} days)\n\n"
             f"- **Effective Total Beds:** {sim['parameters']['effective_total_beds']}\n"
             f"- **Peak Simulated Bed Census:** **{sim['peak_simulated_occupancy']} patients** ({sim['peak_simulated_occupancy_pct']}% capacity)\n"
             f"- **Days Above 90% Risk Barrier:** **{sim['days_above_risk_threshold']} day(s)**\n"
             f"- **Capacity Breach Status:** {'⚠️ CRITICAL CAPACITY BREACH' if sim['breach_occurred'] else '✅ Within Safe Operating Limits'}\n\n"
             f"**Operational Interpretation:**\n"
-            f"Under this {int((multiplier-1)*100)}% emergency arrival surge over {days} days, hospital occupancy peaks at {sim['peak_simulated_occupancy_pct']}%. "
+            f"Under this {pct_display}% emergency arrival surge over {days} days, hospital occupancy peaks at {sim['peak_simulated_occupancy_pct']}%. "
             f"If occupancy approaches 90%, the hospital must enact early discharge protocols and activate overflow units. "
-            f"*(Note: Simulated scenario calculated by deterministic simulation engine; not a baseline forecast).* "
+            f"*(Note: Simulated scenario calculated by deterministic simulation engine; not a baseline forecast).*"
         )
         return ans, tools_used
 
@@ -587,29 +604,64 @@ def _deterministic_qa_handler(question: str) -> Tuple[str, List[Dict[str, Any]]]
             "**Holdout Test Set Model Comparison (Chronological 80/20 split):**\n\n"
         )
         for target, stats in benchmarks.items():
-            rf_mae = stats.get("random_forest", {}).get("MAE", "N/A")
-            ridge_mae = stats.get("ridge", {}).get("MAE", "N/A")
-            winner = stats.get("winner", "Random Forest")
-            ans += f"- **{target.replace('_', ' ').title()}**: RF MAE = {rf_mae} | Ridge MAE = {ridge_mae} (**Selected: {winner}**)\n"
+            if isinstance(stats, list):
+                by_model = {str(r.get("model", "")).lower(): r for r in stats if isinstance(r, dict)}
+                rf_row = next((v for k, v in by_model.items() if "random" in k or "forest" in k or k == "rf"), {})
+                ridge_row = next((v for k, v in by_model.items() if "ridge" in k), {})
+                best_row = min(
+                    (r for r in stats if isinstance(r, dict) and r.get("MAE") is not None),
+                    key=lambda r: float(r["MAE"]),
+                    default={}
+                )
+                rf_mae = rf_row.get("MAE", "N/A")
+                ridge_mae = ridge_row.get("MAE", "N/A")
+                winner = best_row.get("model", "Random Forest")
+            elif isinstance(stats, dict):
+                rf_mae = stats.get("random_forest", {}).get("MAE", "N/A")
+                ridge_mae = stats.get("ridge", {}).get("MAE", "N/A")
+                winner = stats.get("winner", "Random Forest")
+            else:
+                rf_mae, ridge_mae, winner = "N/A", "N/A", "N/A"
+            ans += f"- **{target.replace('_', ' ').title()}**: RF MAE = {rf_mae} | Ridge MAE = {ridge_mae} (**Best: {winner}**)\n"
 
         ans += (
-            "\n**Error Analysis & Limitations:**\n"
-            "- Largest forecast errors occur around irregular holiday calendar swings and abrupt post-weekend discharge spikes.\n"
-            "- Point predictions do not currently feature analytical confidence intervals; operational planners should incorporate a ±10% margin.\n"
+            "\n**Error Analysis & Uncertainty Calibration:**\n"
+            "- Largest forecast errors occur around irregular holiday calendar swings and late-year surge regime shifts.\n"
+            "- Split Conformal Prediction intervals provide calibrated uncertainty bounds on held-out test data.\n"
         )
         return ans, tools_used
 
-    # Default overview
+    # Default overview (100% dynamically grounded in live telemetry tools)
     cap = execute_tool("check_capacity_risks", {})
     trends = execute_tool("get_historical_trends", {"metric": "occupancy"})
-    tools_used.extend([{"tool": "check_capacity_risks", "args": {}}, {"tool": "get_historical_trends", "args": {}}])
+    inv = execute_tool("check_inventory_alerts", {"only_stockouts": False})
+    staff = execute_tool("check_staffing_shortages", {})
+    tools_used.extend([
+        {"tool": "check_capacity_risks", "args": {}},
+        {"tool": "get_historical_trends", "args": {}},
+        {"tool": "check_inventory_alerts", "args": {"only_stockouts": False}},
+        {"tool": "check_staffing_shortages", "args": {}},
+    ])
+
+    understaffed = cap.get("understaffed_units", [])
+    demand_bns = cap.get("demand_bottlenecks", [])
+    bn_parts = []
+    for u in understaffed[:2]:
+        bn_parts.append(f"{u.get('unit_name', u.get('resource_id', 'Unit'))} (-{u.get('staffing_gap', 0)} staffed beds)")
+    for d in demand_bns[:2]:
+        bn_parts.append(f"{d.get('unit_name', d.get('resource_id', 'Unit'))} (-{d.get('bed_deficit', 0)} bed deficit)")
+    bn_summary = "; ".join(bn_parts) if bn_parts else "No critical unit-level deficits detected"
+
+    stockouts = inv.get("critical_stockouts", [])
+    stockout_names = ", ".join(f"{i.get('item_name')} ({i.get('item_id')})" for i in stockouts[:3]) or "None"
+    shortage_cnt = staff.get("total_shortfall_shifts", len(staff.get("shortage_events", [])))
 
     ans = (
         "### VitalOptima Hospital Intelligence Overview\n\n"
-        f"- **Historical Mean Occupancy:** {trends.get('mean_occupancy_pct', 78.2)}% (Historical peak: {trends.get('peak_occupancy', {}).get('occupancy_pct', 89.1)}% on {trends.get('peak_occupancy', {}).get('date', '2025-11-15')}).\n"
-        f"- **Current In-Service Beds:** {cap.get('total_in_service_beds', 330)} total beds ({cap.get('total_occupied_census', 261)} occupied, {cap.get('immediately_available_beds', 69)} physically available).\n"
-        f"- **Active Bottlenecks:** General Medicine (GB-MED) is staffed at 91 beds with 95 patients (-4 nurse deficit); Surgical ICU (ICU-SICU) has -2 bed deficit (13 demand vs 11 beds).\n"
-        f"- **Top Operational Priority:** Rebalance ICU nursing on Day 2 Night shift and replenish N95 respirators (stockout at 0 units).\n\n"
+        f"- **Historical Mean Occupancy:** {trends.get('mean_occupancy_pct', 0)}% (Historical peak: {trends.get('peak_occupancy', {}).get('occupancy_pct', 0)}% on {trends.get('peak_occupancy', {}).get('date', 'N/A')}).\n"
+        f"- **Current In-Service Beds:** {cap.get('total_in_service_beds', 0)} total beds ({cap.get('total_occupied_census', 0)} occupied, {cap.get('immediately_available_beds', 0)} physically available).\n"
+        f"- **Active Bottlenecks:** {bn_summary}.\n"
+        f"- **Staffing & Supplies:** {shortage_cnt} deficit shift(s) in 7-day roster; Critical stockouts: {stockout_names}.\n\n"
         "Ask a specific question like *'What happens if demand increases by 15%?'* or *'Which inventory items are stocked out?'* for targeted analysis."
     )
     return ans, tools_used
