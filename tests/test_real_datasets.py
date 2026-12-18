@@ -30,19 +30,19 @@ class TestRealDatasets(unittest.TestCase):
         self.assertTrue(res_file.exists(), "department_resources.csv missing")
         df = pd.read_csv(res_file)
         self.assertEqual(len(df), 13, f"Expected 13 resources, got {len(df)}")
-        
+
         gen_beds = df[df["resource_type"] == "General Bed"]
         self.assertEqual(gen_beds["total_capacity"].sum(), 300)
         self.assertEqual(gen_beds["occupied_capacity"].sum(), 238)
         self.assertEqual(gen_beds["available_capacity"].sum(), 50)
         self.assertEqual(gen_beds["unavailable_capacity"].sum(), 12)
-        
+
         icu_beds = df[df["resource_type"] == "ICU Bed"]
         self.assertEqual(icu_beds["total_capacity"].sum(), 30)
         self.assertEqual(icu_beds["occupied_capacity"].sum(), 23)
         self.assertEqual(icu_beds["available_capacity"].sum(), 5)
         self.assertEqual(icu_beds["unavailable_capacity"].sum(), 2)
-        
+
         ors = df[df["resource_type"] == "Operating Room"]
         self.assertEqual(ors["total_capacity"].sum(), 12)
         self.assertEqual(ors["occupied_capacity"].sum(), 8)

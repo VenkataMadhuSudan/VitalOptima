@@ -8,30 +8,24 @@ from __future__ import annotations
 
 import streamlit as st
 import pandas as pd
-import numpy as np
 import plotly.express as px
 import plotly.graph_objects as go
 from datetime import datetime
 
-from config import HOSPITAL_NAME, ADMIN_INITIALS, ADMIN_USER, get_system_timestamp, DATA_DIR, ML_OUTPUTS_DIR
+from config import HOSPITAL_NAME, ADMIN_INITIALS, ADMIN_USER, get_system_timestamp
 from ui.components import render_top_nav, render_footer, render_metric_card
 from src.ai_analytics import (
     load_daily_census,
-    load_hospital_resources,
-    load_staff_roster,
-    load_inventory,
     load_forecast_outputs,
     build_evidence_package,
     run_deterministic_what_if,
 )
 from src.grok_client import (
-    is_grok_available,
     get_api_key,
     generate_grok_insights,
     generate_deterministic_insights,
     answer_agent_question,
     DEFAULT_MODEL,
-    XAI_BASE_URL,
 )
 
 

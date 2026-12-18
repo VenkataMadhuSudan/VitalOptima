@@ -6,11 +6,10 @@ caching with concurrency control, and contextual follow-up query support.
 """
 
 import os
-import re
 import json
 import time
 import threading
-from typing import Dict, Any, List, Optional, Tuple
+from typing import Dict, Any, Optional, Tuple
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
@@ -597,7 +596,7 @@ class DashboardSummarizerService:
             import google.generativeai as genai
             genai.configure(api_key=api_key)
             model = genai.GenerativeModel("gemini-1.5-flash")
-            
+
             # Request execution with short timeout
             response = model.generate_content(
                 prompt,
@@ -612,7 +611,7 @@ class DashboardSummarizerService:
                 parsed = json.loads(text_clean.strip())
                 if isinstance(parsed, dict) and "overallStatus" in parsed:
                     return parsed
-        except Exception as e:
+        except Exception:
             # Silently fallback without exposing stack traces
             pass
         return None

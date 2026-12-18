@@ -14,36 +14,22 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from src.ai_analytics import (
     load_daily_census,
-    load_hospital_resources,
-    load_staff_roster,
-    load_inventory,
-    load_forecast_outputs,
     get_census_analytics,
     get_capacity_bottlenecks,
     get_staffing_shortages,
     get_inventory_health,
     get_forecast_evaluation_summary,
-    build_evidence_package,
-    run_deterministic_what_if,
 )
 from src.agent_tools import (
     TOOL_REGISTRY,
     TOOL_DEFINITIONS,
     execute_tool,
-    get_historical_trends,
-    get_forecast_summary,
-    get_forecast_evaluation,
-    check_capacity_risks,
-    check_staffing_shortages,
-    check_inventory_alerts,
     run_demand_what_if,
 )
 from src.grok_client import (
     generate_deterministic_insights,
     generate_grok_insights,
     answer_agent_question,
-    is_grok_available,
-    get_api_key,
 )
 
 

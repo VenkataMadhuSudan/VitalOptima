@@ -13,7 +13,6 @@ import time
 import uuid
 import secrets
 import sqlite3
-from pathlib import Path
 from config import DB_PATH
 from services.auth_service import (
     authenticate_user, hash_password, verify_password,
@@ -22,13 +21,11 @@ from services.auth_service import (
     create_server_session, validate_server_session, revoke_server_session,
     revoke_all_user_sessions, provision_initial_admin, change_user_password,
     reauthenticate_admin, create_new_user, get_user_by_username,
-    require_permission, has_permission, get_current_user, logout_user,
-    log_audit_event, verify_audit_log_chain, export_audit_chain_checkpoint,
+    require_permission, has_permission, get_current_user, log_audit_event, verify_audit_log_chain, export_audit_chain_checkpoint,
     verify_audit_checkpoint, ROLE_ADMIN, ROLE_ADMISSION_OFFICER,
-    _FAILED_LOGINS, _FAILED_LOGIN_LOCK, LOCKOUT_WINDOW_SECONDS,
-    DEFAULT_PBKDF2_ITERATIONS
+    _FAILED_LOGINS, _FAILED_LOGIN_LOCK, DEFAULT_PBKDF2_ITERATIONS
 )
-from db.database import init_db, get_sqlite_connection
+from db.database import init_db
 
 
 class TestComprehensiveSecuritySuite(unittest.TestCase):

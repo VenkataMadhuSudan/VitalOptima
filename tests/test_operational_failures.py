@@ -12,10 +12,9 @@ import sqlite3
 import tempfile
 from pathlib import Path
 
-from models.optimizer import ResourceOptimizer, validate_allocation
+from models.optimizer import ResourceOptimizer
 from models.scenario_optimizer import StochasticResourceOptimizer
 from src.ai_provider import DeterministicProvider, GrokProvider
-from db.database import get_sqlite_connection
 
 
 class TestOperationalFailures(unittest.TestCase):

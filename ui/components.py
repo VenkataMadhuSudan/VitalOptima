@@ -6,9 +6,8 @@ donut charts, KPI cards, timeline widgets, alert panels, and Plotly charts.
 import plotly.graph_objects as go
 import streamlit as st
 import base64
-from datetime import datetime, timedelta
+from datetime import timedelta
 from pathlib import Path
-from config import ASSETS_DIR
 
 def render_donut_gauge(value, label, color="#2563EB", bg_color="#E2E8F0", height=100, width=100):
     """
@@ -926,7 +925,6 @@ def render_footer():
     """)
 
 
-from ui.ai_summary_panel import render_floating_ai_assistant
 
 
 def render_metric_card(title: str, value: str, subtext: str, card_type: str = "default", icon: str = "") -> None:

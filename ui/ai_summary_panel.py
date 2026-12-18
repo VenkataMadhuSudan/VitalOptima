@@ -8,7 +8,7 @@ and interactive parameter-safe contextual follow-up query engine.
 
 import time
 import streamlit as st
-from typing import Dict, Any, Optional
+from typing import Dict, Any
 from services.dashboard_summarizer import DashboardSummarizerService, handle_dashboard_qa_request
 from config import ADMIN_USER, get_ist_now
 
@@ -564,7 +564,7 @@ def _build_plain_text_summary(summary: Dict[str, Any]) -> str:
     actions = summary.get("recommendedActions", [])
 
     lines = [
-        f"# VitalOptima Hospital Dashboard Summary",
+        "# VitalOptima Hospital Dashboard Summary",
         f"**Data As Of:** {summary.get('dataAsOf', 'N/A')} | **Mode:** {summary.get('provider', 'rule_based').title()}",
         "",
         f"## Overall Status: {ov.get('title', '')}",

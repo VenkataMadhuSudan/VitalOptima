@@ -121,7 +121,7 @@ with st.sidebar:
         "Inventory Forecasting": "📦",
         "Historical Data & Records": "🗄️",
         "Settings": "⚙️"
-    }  
+    }
 
     current_idx = 0
     if st.session_state["current_page"] in nav_options:
@@ -223,7 +223,7 @@ elif active_view == "Inventory Forecasting":
     from db.postgres import load_inventory_supplies_dataset
     import pandas as pd
     render_top_nav(HOSPITAL_NAME, get_system_timestamp(), ADMIN_INITIALS, ADMIN_USER)
-    
+
     st.markdown("""
     <div style="margin-bottom: 1.5rem;">
         <h2 style="font-weight: 800; color: #0F172A; margin-bottom: 0.25rem;">📦 Critical Supplies & Inventory Forecasting</h2>
@@ -242,12 +242,12 @@ elif active_view == "Inventory Forecasting":
         raw_inv["date"] = pd.to_datetime(raw_inv["date"])
         latest_date = raw_inv["date"].max()
         latest_inv = raw_inv[raw_inv["date"] == latest_date].copy()
-        
+
         # Calculate 7-day average consumption leading to latest date
         seven_days_ago = latest_date - pd.Timedelta(days=7)
         recent_inv = raw_inv[raw_inv["date"] >= seven_days_ago]
         avg_burn = recent_inv.groupby("item_id")["daily_consumption"].mean().round(1)
-        
+
         summary_rows = []
         for _, row in latest_inv.iterrows():
             iid = row["item_id"]
@@ -256,14 +256,14 @@ elif active_view == "Inventory Forecasting":
             days_rem = round(closing / burn, 1) if burn > 0 else 999.0
             thresh = float(row["reorder_threshold"])
             lead = int(row["supplier_lead_time_days"])
-            
+
             if closing == 0:
                 trigger = "🔴 Stockout - Emergency Order"
             elif closing <= thresh:
                 trigger = f"⚠️ Reorder Required (Lead: {lead}d)"
             else:
                 trigger = "✅ Sufficient Stock"
-                
+
             summary_rows.append({
                 "Item ID": iid,
                 "Consumable Item": row["item_name"],
@@ -275,9 +275,9 @@ elif active_view == "Inventory Forecasting":
                 "Lead Time": f"{lead} days",
                 "Restock Status": trigger
             })
-            
+
         inv_df = pd.DataFrame(summary_rows)
-        
+
         # Quick metrics
         c1, c2, c3, c4 = st.columns(4)
         with c1:
@@ -288,7 +288,7 @@ elif active_view == "Inventory Forecasting":
             st.metric("Reorder Triggers", "2 Items", delta="Below Threshold", delta_color="inverse")
         with c4:
             st.metric("Telemetry Period", "30 Days Active")
-            
+
         st.markdown("<div style='height: 0.75rem;'></div>", unsafe_allow_html=True)
         st.dataframe(inv_df, width="stretch", hide_index=True)
         st.error("🚨 **Urgent Restock Action Required:** N95 Respirators (MSK-N95) reached 0 closing stock on Dec 31. Expedited 7-day supplier replenishment PO #9842 initiated.")

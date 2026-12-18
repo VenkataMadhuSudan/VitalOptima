@@ -6,8 +6,6 @@ audit logging, and latency requirements.
 import unittest
 import time
 import threading
-import sqlite3
-from datetime import datetime
 
 import sys
 from pathlib import Path
@@ -17,16 +15,12 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from db.database import init_db, get_sqlite_connection
 from services.auth_service import (
-    authenticate_user, hash_password, verify_password,
-    has_permission, require_permission, require_role,
-    ROLE_ADMIN, ROLE_ADMISSION_OFFICER, ROLE_PERMISSIONS,
-    get_recent_audit_logs, log_audit_event
+    authenticate_user, has_permission, require_permission, require_role,
+    ROLE_ADMIN, ROLE_ADMISSION_OFFICER, get_recent_audit_logs
 )
 from services.admission_service import (
     create_patient_admission, discharge_patient,
-    get_live_bed_metrics, get_sync_status, bump_sync_version,
-    get_active_admissions, get_available_beds_for_department,
-    invalidate_caches
+    get_live_bed_metrics, get_sync_status, bump_sync_version
 )
 
 

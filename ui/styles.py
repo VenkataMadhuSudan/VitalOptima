@@ -12,7 +12,7 @@ def get_custom_css(theme="Light Mode"):
     text_primary = "#F8FAFC" if is_dark else "#0F172A"
     text_secondary = "#94A3B8" if is_dark else "#64748B"
     card_sub_bg = "#13233D" if is_dark else "#F1F5F9"
-    
+
     css = """
     <style>
     /* Google Fonts */

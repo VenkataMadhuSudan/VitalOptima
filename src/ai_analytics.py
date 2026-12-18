@@ -5,10 +5,8 @@ and capacity bottlenecks directly from real repository CSVs and ML outputs.
 """
 from __future__ import annotations
 
-import json
 from pathlib import Path
-from typing import Dict, Any, List, Optional
-import numpy as np
+from typing import Dict, Any
 import pandas as pd
 
 # Paths relative to project root
@@ -160,7 +158,7 @@ def get_capacity_bottlenecks() -> Dict[str, Any]:
         return {"status": "unavailable", "error": "Hospital resources data not found"}
 
     res_df["usable"] = res_df["total_capacity"] - res_df["unavailable_capacity"]
-    
+
     # 1. Understaffed units: occupied > staffed
     understaffed = res_df[res_df["occupied_capacity"] > res_df["staffed_capacity"]].copy()
     understaffed_list = []
@@ -190,7 +188,7 @@ def get_capacity_bottlenecks() -> Dict[str, Any]:
 
     # Total hospital bed sum
     beds_only = res_df[res_df["resource_type"].isin(["General Bed", "ICU Bed"])]
-    
+
     return {
         "status": "available",
         "snapshot_resource_count": len(res_df),
@@ -372,7 +370,7 @@ def run_deterministic_what_if(
     """Simulate operational impact under variable emergency surge or bed capacity shocks."""
     outputs = load_forecast_outputs()
     fc_df = outputs["forecast"]
-    
+
     # Fallback default forward projection if ml_outputs missing
     if fc_df.empty:
         dates = [f"2026-01-0{i}" for i in range(1, 8)]
@@ -386,7 +384,7 @@ def run_deterministic_what_if(
     baseline_total_beds = 330
     effective_beds = baseline_total_beds - icu_beds_lost
     occ = 261.0  # Dec 31 census baseline
-    
+
     sim_trajectory = []
     breach_count = 0
 

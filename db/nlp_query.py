@@ -7,8 +7,7 @@ import os
 import json
 import re
 import pandas as pd
-from datetime import datetime
-from db.postgres import run_custom_query, fetch_table_df, test_connection
+from db.postgres import run_custom_query
 from src.nlp_intent import validate_readonly_sql, classify_hospital_intent
 
 SAMPLE_PROMPT_CHIPS = [
@@ -182,7 +181,7 @@ Only return the JSON.
     try:
         raw_text = ""
         engine_label = "xAI Grok"
-        
+
         # Determine effective API key
         k_str = (api_key or "").strip()
         if not k_str:
@@ -193,14 +192,14 @@ Only return the JSON.
         # Determine provider: Grok, OpenAI, or Gemini
         is_grok = k_str.startswith("xai-") or bool(os.getenv("XAI_API_KEY"))
         is_openai = k_str.startswith("sk-") and not is_grok
-        
+
         if is_grok or is_openai:
             from openai import OpenAI
             base_url = "https://api.x.ai/v1" if is_grok else None
             model_name = os.getenv("XAI_MODEL", "grok-2-latest") if is_grok else "gpt-4o-mini"
             engine_label = "xAI Grok-2" if is_grok else "OpenAI GPT-4o"
 
-            
+
             client = OpenAI(api_key=k_str, base_url=base_url) if base_url else OpenAI(api_key=k_str)
             resp = client.chat.completions.create(
                 model=model_name,
@@ -584,7 +583,7 @@ LIMIT {limit};"""
             where_str = " AND ".join(where_clauses)
             if where_str:
                 where_str = "WHERE " + where_str
-            
+
             if has_grouped_dept or "by department" in query_clean:
                 sql = f"""SELECT 
     department, 
@@ -824,7 +823,7 @@ ORDER BY department ASC, resource_type ASC;"""
 FROM scenarios
 ORDER BY id DESC
 LIMIT {limit};"""
-        summary = f"Saved What-if emergency stress test simulations in PostgreSQL."
+        summary = "Saved What-if emergency stress test simulations in PostgreSQL."
 
     # =========================================================================
     # ROUTE 7: HOURLY DEMAND FORECAST
@@ -1083,7 +1082,7 @@ LIMIT {limit};"""
                 "insights": insights,
                 "error": None
             }
-        except Exception as sq_err:
+        except Exception:
             return {
                 "success": False,
                 "answer_summary": f"Could not execute query: {e}",

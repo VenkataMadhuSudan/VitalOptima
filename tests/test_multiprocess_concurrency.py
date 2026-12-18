@@ -3,7 +3,6 @@ VitalOptima Multi-Process Concurrency & OS-Level Lock Contention Test Suite
 Validates that database-level partial unique index invariants hold across
 separate operating system processes (multiprocessing.Process), not merely Python threads.
 """
-import os
 import sys
 import time
 import sqlite3

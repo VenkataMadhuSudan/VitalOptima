@@ -9,7 +9,6 @@ Validates:
 """
 import unittest
 import time
-import json
 import uuid
 import sys
 from pathlib import Path
@@ -21,10 +20,9 @@ if str(PROJECT_ROOT) not in sys.path:
 from services.auth_service import (
     authenticate_user, require_permission, has_permission,
     is_session_valid, export_audit_chain_checkpoint, verify_audit_checkpoint,
-    log_audit_event, get_sqlite_conn, ROLE_PERMISSIONS, ROLE_ADMIN, ROLE_ADMISSION_OFFICER,
-    _FAILED_LOGINS, _FAILED_LOGIN_LOCK
+    log_audit_event, get_sqlite_conn, ROLE_PERMISSIONS, ROLE_ADMIN, _FAILED_LOGINS, _FAILED_LOGIN_LOCK
 )
-from src.agent_tools import execute_tool, TOOL_REGISTRY
+from src.agent_tools import execute_tool
 
 
 class TestCybersecurityAndGovernance(unittest.TestCase):

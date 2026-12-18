@@ -11,7 +11,6 @@ Validates:
 import unittest
 import threading
 import sqlite3
-import time
 import sys
 import uuid
 from pathlib import Path
@@ -20,14 +19,11 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from config import DB_PATH
 from services.admission_service import (
-    create_patient_admission, discharge_patient, get_sqlite_conn,
-    get_available_beds_for_department
+    create_patient_admission, discharge_patient, get_sqlite_conn
 )
 from db.database import (
-    record_sync_outbox, get_pending_outbox_events, sync_pending_outbox,
-    backup_database, restore_database
+    record_sync_outbox, get_pending_outbox_events, backup_database
 )
 
 

@@ -15,7 +15,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from models.forecaster import DemandForecaster
 from models.optimizer import ResourceOptimizer
-from models.scenario_optimizer import ScenarioGenerator, StochasticResourceOptimizer, validate_stochastic_allocation
+from models.scenario_optimizer import ScenarioGenerator, StochasticResourceOptimizer
 
 
 def run_comparative_experiment(num_trials: int = 15, seed: int = 42):
@@ -214,7 +214,7 @@ def run_comparative_experiment(num_trials: int = 15, seed: int = 42):
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(experiment_summary, f, indent=2)
 
-    print(f"\n[EXPERIMENT COMPLETED]")
+    print("\n[EXPERIMENT COMPLETED]")
     print(f"Results exported to: {out_path}")
     print(f"Policy A Mean Unmet Demand: {np.mean(det_unmet_arr):.2f} +/- {np.std(det_unmet_arr):.2f}")
     print(f"Policy B Mean Unmet Demand: {np.mean(stoch_unmet_arr):.2f} +/- {np.std(stoch_unmet_arr):.2f}")

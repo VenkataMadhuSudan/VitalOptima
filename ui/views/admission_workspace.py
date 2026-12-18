@@ -6,13 +6,12 @@ and Safe Patient Discharge with Automatic Synchronization Telemetry.
 import streamlit as st
 import pandas as pd
 from datetime import datetime
-from config import HOSPITAL_NAME, COLORS, get_system_timestamp, get_current_shift
-from services.auth_service import get_current_user, has_permission, require_permission
+from config import HOSPITAL_NAME, get_system_timestamp
+from services.auth_service import get_current_user, has_permission
 from services.admission_service import (
     get_all_departments, get_available_beds_for_department,
     create_patient_admission, discharge_patient,
-    get_active_admissions, get_all_admission_history,
-    get_live_bed_metrics, get_sync_status
+    get_active_admissions, get_live_bed_metrics, get_sync_status
 )
 
 
@@ -45,7 +44,7 @@ def render_admission_kpi_cards(metrics: dict, active_count: int):
         st.metric(
             label="Data Synchronization",
             value=f"v{sync_v} Live",
-            delta=f"Active DB Sync",
+            delta="Active DB Sync",
             delta_color="normal"
         )
 
@@ -121,7 +120,7 @@ def render_live_admission_workspace(user: dict):
                     in_gender = st.selectbox("Gender", ["Male", "Female", "Other"])
 
                 st.markdown("<div style='margin-top: 0.4rem; font-size: 0.88rem; font-weight: 700; color: #1E293B;'>Department & Admission Workflow</div>", unsafe_allow_html=True)
-                
+
                 a_c1, a_c2 = st.columns(2)
                 with a_c1:
                     sel_dept = st.selectbox("Admitting Department *", dept_names, key="admit_sel_dept")
@@ -171,7 +170,7 @@ def render_live_admission_workspace(user: dict):
         with col_f2:
             with st.container(border=True):
                 st.markdown(f"<div style='font-size: 0.88rem; font-weight: 700; color: #1E293B; margin-bottom: 0.4rem;'>🛏️ Real-Time Availability: {sel_dept}</div>", unsafe_allow_html=True)
-                
+
                 # Department stats
                 cur_dept_info = next((d for d in depts_info if d["department"].lower() == sel_dept.lower()), None)
                 if cur_dept_info:
@@ -190,7 +189,7 @@ def render_live_admission_workspace(user: dict):
                         st.metric("Offline / Cleaning", f"{unav_c} Beds")
 
                     st.progress(min(1.0, max(0.0, rate_c / 100.0)), text=f"Ward Occupancy: {rate_c}%")
-                
+
                 st.markdown("<div style='height: 0.5rem;'></div>", unsafe_allow_html=True)
                 st.markdown("""
                 <div style="background: #F1F5F9; border-radius: 6px; padding: 0.65rem; font-size: 0.76rem; color: #475569; line-height: 1.45;">
@@ -259,7 +258,7 @@ def render_live_admission_workspace(user: dict):
             st.markdown("<div style='height: 0.5rem;'></div>", unsafe_allow_html=True)
             with st.container(border=True):
                 st.markdown("<div style='font-size: 0.88rem; font-weight: 700; color: #1E293B; margin-bottom: 0.35rem;'>🚪 Clinical Discharge & Bed Release Console</div>", unsafe_allow_html=True)
-                
+
                 d_c1, d_c2 = st.columns([1.5, 2.5])
                 with d_c1:
                     discharge_options = {
@@ -287,7 +286,7 @@ def render_live_admission_workspace(user: dict):
                                 actor_user=user
                             )
                             st.success(f"✅ Patient **{dis_res['patient_name']}** successfully discharged! Bed **{dis_res['released_bed'] or 'N/A'}** has been released back into hospital inventory.")
-                            st.toast(f"Discharge recorded. Operational metrics synchronized.")
+                            st.toast("Discharge recorded. Operational metrics synchronized.")
                             st.rerun()
                         except Exception as ex:
                             st.error(f"❌ Discharge Failed: {str(ex)}")

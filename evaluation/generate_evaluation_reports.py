@@ -19,7 +19,7 @@ FIGURES_DIR.mkdir(parents=True, exist_ok=True)
 def generate_forecast_diagnostics():
     from models.forecaster import DemandForecaster
     fc = DemandForecaster()
-    
+
     # 1. Split Summary JSON
     split_summary = {
         "dataset_total_observations": fc.metrics["dataset_rows"],
@@ -52,7 +52,7 @@ def generate_forecast_diagnostics():
         df_p = pd.read_csv(preds_file)
         res_rf = df_p["actual_arrivals"] - df_p["pred_random_forest"]
         res_ridge = df_p["actual_arrivals"] - df_p["pred_ridge"]
-        
+
         residual_analysis = {
             "random_forest": {
                 "mean_residual": round(float(res_rf.mean()), 2),

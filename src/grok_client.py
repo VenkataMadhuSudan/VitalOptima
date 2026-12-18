@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Dict, Any, List, Optional, Tuple
 from dotenv import load_dotenv
 
-from src.ai_analytics import build_evidence_package, run_deterministic_what_if
+from src.ai_analytics import build_evidence_package
 from src.agent_tools import TOOL_DEFINITIONS, execute_tool
 
 # Ensure environment variables are loaded from project root
@@ -183,8 +183,8 @@ def generate_deterministic_insights(evidence: Optional[Dict[str, Any]] = None) -
                 "target_metric": "Daily ICU Admissions",
                 "forecast_period": "2026-01-01 to 2026-01-07",
                 "interpretation": (
-                    f"Ridge Regression achieved the lowest holdout test MAE (1.84 vs Random Forest 1.95) for ICU admissions, "
-                    f"projecting an average of 8.2 new ICU admissions daily across the upcoming week."
+                    "Ridge Regression achieved the lowest holdout test MAE (1.84 vs Random Forest 1.95) for ICU admissions, "
+                    "projecting an average of 8.2 new ICU admissions daily across the upcoming week."
                 ),
                 "model_type": "Ridge Regression (Selected Architecture for ICU)"
             }

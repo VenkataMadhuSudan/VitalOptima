@@ -9,7 +9,7 @@ import os
 import json
 import re
 import pandas as pd
-from typing import Dict, Any, List, Tuple
+from typing import Dict, Any
 from src.nlp_intent import WhatIfParameters
 
 # Baseline hospital capacities and occupancies (calibrated to VitalOptima command center)
@@ -795,11 +795,11 @@ def parse_what_if_query(query: str, api_key: str = None) -> Dict[str, Any]:
         )
     elif matched_intent == "mitigations":
         summary_lines.append(
-            f"\n**🛡️ Protocol Recommendations**: Activated **HICS Level 2 Incident Command** with immediate PACU surge annex conversion and elective procedure deferral to conserve clinical resources."
+            "\n**🛡️ Protocol Recommendations**: Activated **HICS Level 2 Incident Command** with immediate PACU surge annex conversion and elective procedure deferral to conserve clinical resources."
         )
     elif matched_intent == "vulnerability":
         summary_lines.append(
-            f"\n**📉 Failure Order Analysis**: The **Emergency Department (ED)** and **ICU** saturate first at **0% surge** (baseline buffers already depleted), followed by the **General Ward** at **+6.5% surge**, and **Operating Rooms** at **+40.7% surge**."
+            "\n**📉 Failure Order Analysis**: The **Emergency Department (ED)** and **ICU** saturate first at **0% surge** (baseline buffers already depleted), followed by the **General Ward** at **+6.5% surge**, and **Operating Rooms** at **+40.7% surge**."
         )
     elif matched_intent == "icu":
         summary_lines.append(
@@ -835,11 +835,11 @@ def parse_what_if_query(query: str, api_key: str = None) -> Dict[str, Any]:
         insights.append(f"👥 **Critical Nursing Gap**: Deficit of **{nursing_deficit} nurses** below required nurse-to-patient acuity baselines.")
         insights.append(f"⏱️ **Overtime Hours**: Estimated **{int(nursing_deficit * 8)} overtime clinical hours** needed per 8-hour shift.")
     elif matched_intent == "vulnerability":
-        insights.append(f"⚡ **First Collapse**: Emergency Department and ICU breach physical capacity thresholds first.")
-        insights.append(f"⏱️ **General Ward Breach**: Inpatient ward capacity exhausts when surge exceeds **+6.5%**.")
+        insights.append("⚡ **First Collapse**: Emergency Department and ICU breach physical capacity thresholds first.")
+        insights.append("⏱️ **General Ward Breach**: Inpatient ward capacity exhausts when surge exceeds **+6.5%**.")
     elif matched_intent == "icu":
         insights.append(f"🛏️ **ICU Overflow**: Critical Care bed deficit of **{max(0, crisis_icu - eff_icu)} beds**.")
-        insights.append(f"⚡ **PACU Conversion**: Authorize immediate conversion of 8 PACU bays to ventilator-capable beds.")
+        insights.append("⚡ **PACU Conversion**: Authorize immediate conversion of 8 PACU bays to ventilator-capable beds.")
     else:
         if nursing_deficit > 0:
             insights.append(f"👥 **Nurse Deficit**: Short by **{nursing_deficit} personnel** ({avail_nurses} available vs {req_nurses} required).")

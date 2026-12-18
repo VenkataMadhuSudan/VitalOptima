@@ -14,7 +14,6 @@ Provides comprehensive verification of mathematical optimization models:
 import unittest
 import sys
 import time
-import itertools
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -22,8 +21,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from models.optimizer import (
-    ResourceOptimizer, validate_allocation,
-    CLINICAL_COMPATIBILITY, UNMET_PENALTIES, TRANSFER_PENALTIES
+    ResourceOptimizer, validate_allocation
 )
 
 
@@ -64,7 +62,7 @@ class TestOptimizerRigor(unittest.TestCase):
         demands = {"ICU_Critical": 4}  # 4 ICU patients require 4 nurses (1:1 ratio)
         capacities = {"ICU": 10}
         staffing = {"ICU": 2}  # Only 2 nurses on duty -> deficit of 2
-        
+
         # When supplemental nurses capped at 1, at most 3 patients can be admitted
         res = self.optimizer.optimize_bed_allocation(
             demands, capacities, staffing_availability=staffing, max_supplemental_nurses=1
@@ -93,7 +91,7 @@ class TestOptimizerRigor(unittest.TestCase):
         demands = {"General_Medical": 20}
         # Internal Medicine has only 10 beds; secondary surgery has 10 beds
         capacities = {"Internal Medicine": 10, "Surgery": 10}
-        
+
         res_no_float = self.optimizer.optimize_bed_allocation(demands, capacities, allow_float_pool=False)
         self.assertEqual(res_no_float["total_allocated"], 10)
         self.assertEqual(res_no_float["total_unmet"], 10)
@@ -138,7 +136,7 @@ class TestOptimizerRigor(unittest.TestCase):
         """
         demands = {"General_Medical": 6, "Emergency_Trauma": 4}
         capacities = {"Internal Medicine": 4, "Emergency": 3, "Surgery": 5}
-        
+
         # Candidate placements:
         # GM can go to Internal Medicine (pen=0), Surgery (pen=10), Emergency (pen=20), or unmet (pen=100)
         # ET can go to Emergency (pen=0), or unmet (pen=800)
@@ -149,7 +147,7 @@ class TestOptimizerRigor(unittest.TestCase):
             for gm_surg in range(0, min(6 - gm_med, capacities["Surgery"]) + 1):
                 for gm_ed in range(0, min(6 - gm_med - gm_surg, capacities["Emergency"]) + 1):
                     gm_unmet = 6 - (gm_med + gm_surg + gm_ed)
-                    
+
                     rem_ed_cap = capacities["Emergency"] - gm_ed
                     for et_ed in range(0, min(4, rem_ed_cap) + 1):
                         et_unmet = 4 - et_ed
@@ -178,7 +176,7 @@ class TestOptimizerRigor(unittest.TestCase):
 
         # Solve via MILP
         res_milp = self.optimizer.optimize_bed_allocation(demands, capacities)
-        
+
         # Solve via Fallback
         res_fb = self.optimizer._solve_priority_fallback(
             demands, capacities, allow_float_pool=True, start_time=time.time(), damaged_beds={}

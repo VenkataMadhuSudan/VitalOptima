@@ -51,7 +51,7 @@ class TestSettingsAndSummarizerQA(unittest.TestCase):
 
         cls.admin_user = authenticate_user("admin", "Admin@Vital2026!")
         cls.officer_user = authenticate_user("admit_officer", "Admit@Vital2026!")
-        
+
         # Clean up any leftover test accounts from previous runs by username
         for test_u in ["night_nurse_triage", "coo_admin", "rogue_user"]:
             try:

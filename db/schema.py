@@ -4,10 +4,9 @@ Maps all hospital operational datasets, telemetry, and audit logs to strongly-ty
 """
 from datetime import datetime
 from sqlalchemy import (
-    Column, Integer, String, Float, Text, DateTime, Date, Boolean,
-    ForeignKey, Index
+    Column, Integer, String, Float, Text, DateTime, Date, Boolean
 )
-from sqlalchemy.orm import declarative_base, relationship
+from sqlalchemy.orm import declarative_base
 
 Base = declarative_base()
 

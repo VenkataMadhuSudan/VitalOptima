@@ -19,7 +19,7 @@ def show_decision_log():
     """, unsafe_allow_html=True)
 
     rows = get_decision_logs()
-    
+
     # Compute summary metrics
     total_decisions = len(rows) if rows else 0
     accepted_count = sum(1 for r in rows if r["decision"] == "Accepted") if rows else 0
