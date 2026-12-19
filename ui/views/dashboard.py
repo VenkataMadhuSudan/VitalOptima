@@ -333,7 +333,7 @@ def render_live_dashboard_kpis():
         </div>
         """)
     with col_status_action:
-        if st.button("🔄 Refresh", key="kpi_manual_refresh", help="Re-sync bed counts from database", use_container_width=True):
+        if st.button("🔄 Refresh", key="kpi_manual_refresh", help="Re-sync bed counts from database", width="stretch"):
             st.rerun()
 
     # Top Row - 4 Precision Compact KPI Cards

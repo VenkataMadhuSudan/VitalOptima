@@ -22,7 +22,9 @@ from src.ai_analytics import (
 )
 from src.grok_client import (
     get_api_key,
+    get_gemini_api_key,
     is_grok_available,
+    is_gemini_available,
     generate_grok_insights,
     generate_deterministic_insights,
     answer_agent_question,
@@ -52,9 +54,11 @@ def show_ai_insights():
     _init_ai_session_state()
     render_top_nav(HOSPITAL_NAME, get_system_timestamp(), ADMIN_INITIALS, ADMIN_USER)
 
-    # Effective API key (env or runtime)
-    current_key = get_api_key(st.session_state["runtime_xai_key"])
-    has_grok = is_grok_available(st.session_state["runtime_xai_key"])
+    # Effective API key (env or runtime override)
+    override_key = st.session_state["runtime_xai_key"] or None
+    has_grok = is_grok_available(override_key)
+    has_gemini = is_gemini_available(override_key)
+    current_key = get_api_key(override_key) if has_grok else get_gemini_api_key(override_key)
 
     # Top Brand / Header Section
     st.html("""
@@ -92,6 +96,17 @@ def show_ai_insights():
                 </div>
             </div>
             """)
+        elif has_gemini:
+            st.html("""
+            <div style="background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 8px; padding: 0.55rem 0.9rem; display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.85rem;">
+                <div style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.82rem; color: #166534; font-weight: 600;">
+                    <span>🟢</span> Google Gemini Connected (<code>gemini-2.5-flash</code>)
+                </div>
+                <div style="font-size: 0.74rem; color: #15803D;">
+                    Live Generative Reasoning & Evidence Synthesis Active
+                </div>
+            </div>
+            """)
         else:
             st.html("""
             <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 0.55rem 0.9rem; margin-bottom: 0.85rem; display: flex; align-items: center; justify-content: space-between;">
@@ -105,20 +120,20 @@ def show_ai_insights():
             """)
 
     with col_stat2:
-        with st.popover("⚙️ Engine Settings", help="Configure xAI API credentials and model parameters"):
-            st.markdown("##### xAI Grok Engine Configuration")
+        with st.popover("⚙️ Engine Settings", help="Configure Gemini or xAI API credentials and model parameters"):
+            st.markdown("##### AI Engine Configuration")
             key_input = st.text_input(
-                "xAI API Key (Session Override)",
+                "Gemini or xAI API Key (Session Override)",
                 value=st.session_state["runtime_xai_key"],
                 type="password",
-                help="Key is stored strictly in memory for this session and never saved or printed."
+                help="Paste a Google Gemini key (AIza...) or xAI Grok key (xai-...). Stored strictly in memory for this session."
             )
             model_input = st.selectbox(
                 "Model Identifier",
-                options=["grok-2-latest", "grok-beta", "grok-2-1212"],
+                options=["gemini-2.5-flash", "gemini-2.0-flash", "grok-2-latest", "grok-beta"],
                 index=0
             )
-            if st.button("Apply Engine Settings", type="primary", use_container_width=True):
+            if st.button("Apply Engine Settings", type="primary", width="stretch"):
                 st.session_state["runtime_xai_key"] = key_input.strip()
                 st.session_state["selected_xai_model"] = model_input
                 st.success("Engine settings updated successfully!")
@@ -150,20 +165,21 @@ def show_ai_insights():
             </div>
             """)
         with col_act2:
-            if st.button("🔄 Refresh Analysis", type="primary", use_container_width=True):
+            if st.button("🔄 Refresh Analysis", type="primary", width="stretch"):
                 with st.spinner("Synthesizing hospital telemetry..."):
                     ev = build_evidence_package()
-                    if has_grok:
+                    if has_grok or has_gemini:
                         new_data, err = generate_grok_insights(
                             evidence=ev,
                             api_key=current_key,
                             model_name=st.session_state["selected_xai_model"]
                         )
                         if err:
-                            st.warning(f"Grok note: {err}")
+                            st.warning(f"AI note: {err}")
                             st.session_state["ai_insights_source"] = "Deterministic Engine (Fallback)"
                         else:
-                            st.session_state["ai_insights_source"] = f"Grok ({st.session_state['selected_xai_model']})"
+                            provider_lbl = "Grok" if has_grok else "Gemini"
+                            st.session_state["ai_insights_source"] = f"{provider_lbl} ({st.session_state['selected_xai_model']})"
                         st.session_state["ai_insights_data"] = new_data
                     else:
                         st.session_state["ai_insights_data"] = generate_deterministic_insights(ev)
@@ -377,7 +393,7 @@ def show_ai_insights():
                 margin=dict(l=15, r=15, t=30, b=15),
                 legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
             )
-            st.plotly_chart(fig_hist, use_container_width=True)
+            st.plotly_chart(fig_hist, width="stretch")
 
             # Two Visual Breakdown Cards
             col_d1, col_d2 = st.columns(2)
@@ -398,7 +414,7 @@ def show_ai_insights():
                             height=220
                         )
                         fig_dow.update_layout(margin=dict(l=10, r=10, t=10, b=10), legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1))
-                        st.plotly_chart(fig_dow, use_container_width=True)
+                        st.plotly_chart(fig_dow, width="stretch")
             with col_d2:
                 st.markdown("##### ⚡ Capacity Stress Highlights")
                 st.html("""
@@ -459,7 +475,7 @@ def show_ai_insights():
                 legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
                 margin=dict(l=15, r=15, t=30, b=15)
             )
-            st.plotly_chart(fig_fc, use_container_width=True)
+            st.plotly_chart(fig_fc, width="stretch")
 
         # Benchmark Comparison Table & Actual vs Predicted
         col_c1, col_c2 = st.columns([1, 1])
@@ -471,11 +487,11 @@ def show_ai_insights():
                 if avail_numeric:
                     st.dataframe(
                         metrics_df.style.highlight_min(subset=avail_numeric, color="#DCFCE7", axis=0),
-                        use_container_width=True,
+                        width="stretch",
                         hide_index=True
                     )
                 else:
-                    st.dataframe(metrics_df, use_container_width=True, hide_index=True)
+                    st.dataframe(metrics_df, width="stretch", hide_index=True)
                 st.caption("Lower is better. Highlighted green indicates winning model architecture on holdout test set.")
             else:
                 st.info("Metrics file ml_outputs/metrics.csv not loaded.")
@@ -492,7 +508,7 @@ def show_ai_insights():
                         pred_col = "random_forest_pred" if "random_forest_pred" in adm_preds.columns else ("selected_pred" if "selected_pred" in adm_preds.columns else "actual")
                         fig_eval.add_trace(go.Scatter(x=adm_preds[date_c], y=adm_preds[pred_col], mode="lines", name="RF Predicted", line=dict(color="#1E60F2", width=1.5, dash="dash")))
                         fig_eval.update_layout(template="plotly_white", height=240, margin=dict(l=10, r=10, t=20, b=10), legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1))
-                        st.plotly_chart(fig_eval, use_container_width=True)
+                        st.plotly_chart(fig_eval, width="stretch")
                     else:
                         st.caption("Holdout test predictions loaded.")
                 elif date_c and "actual_admissions" in preds_df.columns:
@@ -501,7 +517,7 @@ def show_ai_insights():
                     rf_c = "rf_admissions" if "rf_admissions" in preds_df.columns else "actual_admissions"
                     fig_eval.add_trace(go.Scatter(x=preds_df[date_c], y=preds_df[rf_c], mode="lines", name="RF Predicted", line=dict(color="#1E60F2", width=1.5, dash="dash")))
                     fig_eval.update_layout(template="plotly_white", height=240, margin=dict(l=10, r=10, t=20, b=10))
-                    st.plotly_chart(fig_eval, use_container_width=True)
+                    st.plotly_chart(fig_eval, width="stretch")
                 else:
                     st.caption("Prediction data available in ml_outputs.")
             else:
@@ -599,7 +615,7 @@ def show_ai_insights():
                     "Action Steps": act.get("action_steps", ""),
                     "Evidence Audit Source": act.get("evidence_reference", "")
                 })
-            st.dataframe(pd.DataFrame(action_rows), use_container_width=True, hide_index=True)
+            st.dataframe(pd.DataFrame(action_rows), width="stretch", hide_index=True)
 
         st.html("<div style='height: 0.75rem;'></div>")
 
@@ -640,24 +656,25 @@ def show_ai_insights():
         </div>
         """)
 
-        # Quick Inquiries Chips
+        # Quick Inquiries Chips (execute immediately on click)
         st.html("<div style='font-size: 0.78rem; font-weight: 700; color: #475569; margin-bottom: 0.35rem;'>⚡ Quick Inquiry Chips:</div>")
+        clicked_chip_prompt = None
         col_q1, col_q2, col_q3 = st.columns(3)
         with col_q1:
-            if st.button("🚨 Most critical risks next 7 days?", use_container_width=True):
-                st.session_state["user_query_input"] = "What are the most important risks over the next seven days?"
-            if st.button("🏥 Which unit has recurring pressure?", use_container_width=True):
-                st.session_state["user_query_input"] = "Which department has the most recurring capacity pressure?"
+            if st.button("🚨 Most critical risks next 7 days?", key="ai_chip_1", width="stretch"):
+                clicked_chip_prompt = "What are the most important risks over the next seven days?"
+            if st.button("🏥 Which unit has recurring pressure?", key="ai_chip_2", width="stretch"):
+                clicked_chip_prompt = "Which department has the most recurring capacity pressure?"
         with col_q2:
-            if st.button("📉 Where does forecast make errors?", use_container_width=True):
-                st.session_state["user_query_input"] = "Where does our forecasting model make the largest errors?"
-            if st.button("📦 Which supplies need monitoring?", use_container_width=True):
-                st.session_state["user_query_input"] = "Which inventory items need closer monitoring?"
+            if st.button("📉 Where does forecast make errors?", key="ai_chip_3", width="stretch"):
+                clicked_chip_prompt = "Where does our forecasting model make the largest errors?"
+            if st.button("📦 Which supplies need monitoring?", key="ai_chip_4", width="stretch"):
+                clicked_chip_prompt = "Which inventory items need closer monitoring?"
         with col_q3:
-            if st.button("⚡ What if demand surges by 15%?", use_container_width=True):
-                st.session_state["user_query_input"] = "What happens if demand increases by 15%?"
-            if st.button("🚑 How to reduce ED overload?", use_container_width=True):
-                st.session_state["user_query_input"] = "What improvements could reduce the risk of ED overload?"
+            if st.button("⚡ What if demand surges by 15%?", key="ai_chip_5", width="stretch"):
+                clicked_chip_prompt = "What happens if demand increases by 15%?"
+            if st.button("🚑 How to reduce ED overload?", key="ai_chip_6", width="stretch"):
+                clicked_chip_prompt = "What improvements could reduce the risk of ED overload?"
 
         st.html("<div style='height: 0.65rem;'></div>")
 
@@ -713,22 +730,20 @@ def show_ai_insights():
                     )
                     fig_sim.add_hline(y=90.0, line_dash="dash", line_color="#DC2626", annotation_text="90% Capacity Risk Threshold")
                     fig_sim.update_layout(height=260, margin=dict(l=10, r=10, t=30, b=10))
-                    st.plotly_chart(fig_sim, use_container_width=True)
+                    st.plotly_chart(fig_sim, width="stretch")
 
         st.html("<div style='height: 0.45rem;'></div>")
 
         # Question Input Form (atomic submission prevents first-click blur race condition)
-        prefill_val = st.session_state.pop("user_query_input", "")
         with st.form("form_ai_insights_qa", clear_on_submit=True):
             user_prompt = st.text_input(
                 "Enter your operational inquiry for VitalOptima AI:",
-                value=prefill_val,
                 placeholder="e.g., 'What happens if admissions increase by 20%?' or 'Compare forecast with historical trends.'",
                 key="ai_insights_query_box"
             )
             col_sub1, col_sub2 = st.columns([1.4, 3.6])
             with col_sub1:
-                send_btn = st.form_submit_button("Ask Grok AI", type="primary", use_container_width=True)
+                send_btn = st.form_submit_button("Ask VitalOptima AI", type="primary", width="stretch")
             with col_sub2:
                 clear_btn = st.form_submit_button("Clear Conversation")
 
@@ -736,12 +751,11 @@ def show_ai_insights():
             st.session_state["ai_chat_history"] = []
             st.rerun()
 
-        if send_btn:
-            clean_prompt = (user_prompt or "").strip()
-            if not clean_prompt:
-                st.warning("Please enter an operational question before submitting.")
-            else:
-                with st.spinner("AI Agent analyzing hospital records and synthesizing response..."):
+        clean_prompt = clicked_chip_prompt or ((user_prompt or "").strip() if send_btn else "")
+        if send_btn and not clean_prompt:
+            st.warning("Please enter an operational question before submitting.")
+        elif clean_prompt:
+            with st.spinner("AI Agent analyzing hospital records and synthesizing response..."):
                     try:
                         ans, tools_trace = answer_agent_question(
                             question=clean_prompt,

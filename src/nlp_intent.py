@@ -241,6 +241,8 @@ _INTENT_TRAINING_SAMPLES: List[Tuple[str, str]] = [
     ("Show saved what-if disaster simulation scenarios", "what_if"),
     # alerts
     ("List all active high severity hospital alerts", "alerts"),
+    ("what are the high alerts currently?", "alerts"),
+    ("Show current high alerts and critical warnings", "alerts"),
     ("Are there any critical safety alerts right now?", "alerts"),
     ("Show unacknowledged operational warnings", "alerts"),
     ("What incident alerts are active?", "alerts"),

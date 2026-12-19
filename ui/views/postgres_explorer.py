@@ -5,6 +5,7 @@ and inspect hospital records using plain English language without writing any SQ
 """
 import os
 import time
+import pandas as pd
 import streamlit as st
 from config import HOSPITAL_NAME, ADMIN_INITIALS, ADMIN_USER, get_system_timestamp
 from ui.components import render_top_nav, render_footer
@@ -151,27 +152,41 @@ def show_historical_data_view():
 
         st.markdown("<div style='height: 0.5rem;'></div>", unsafe_allow_html=True)
 
-        # Chat Input Form (atomic submission eliminates first-click blur race condition)
+        # Chat Input Bar (callback-backed so both Enter and first-click submit reliably)
         if "last_nlp_query" not in st.session_state:
             st.session_state["last_nlp_query"] = ""
 
-        with st.form("form_nl2sql_search", clear_on_submit=False):
-            input_col, submit_col = st.columns([5, 1])
-            with input_col:
-                user_question = st.text_input(
-                    "Enter your question in natural English:",
-                    value="",
-                    placeholder="e.g., Which departments have over 80% occupancy? or Show days with highest emergency arrivals",
-                    label_visibility="collapsed",
-                    key="nlp_user_input_box"
-                )
-            with submit_col:
-                search_clicked = st.form_submit_button("🔍 Search Records", width="stretch", type="primary")
+        def _capture_nl2sql_query():
+            q_val = (st.session_state.get("nlp_user_input_box") or "").strip()
+            if q_val:
+                st.session_state["_pending_nl2sql_query"] = q_val
+                st.session_state["nlp_user_input_box"] = ""
+
+        input_col, submit_col = st.columns([5, 1])
+        with input_col:
+            user_question = st.text_input(
+                "Enter your question in natural English:",
+                placeholder="e.g., Which departments have over 80% occupancy? or Show days with highest emergency arrivals",
+                label_visibility="collapsed",
+                key="nlp_user_input_box",
+                on_change=_capture_nl2sql_query,
+            )
+        with submit_col:
+            search_clicked = st.button(
+                "🔍 Search Records",
+                width="stretch",
+                type="primary",
+                key="btn_nl2sql_search",
+                on_click=_capture_nl2sql_query,
+            )
 
         # Determine effective query to execute
         query_to_run = None
+        pending_q = st.session_state.pop("_pending_nl2sql_query", None)
         if clicked_query:
             query_to_run = clicked_query
+        elif pending_q:
+            query_to_run = pending_q
         elif search_clicked:
             if (user_question or "").strip():
                 query_to_run = user_question.strip()
@@ -188,7 +203,18 @@ def show_historical_data_view():
                 engine_name = "Hospital NL2SQL Engine"
             with st.spinner(f"Analyzing question with {engine_name} and querying hospital records..."):
                 start_time = time.time()
-                result = process_natural_language_query(query_to_run, api_key=active_llm_key)
+                try:
+                    result = process_natural_language_query(query_to_run, api_key=active_llm_key)
+                except Exception as exc:
+                    result = {
+                        "success": False,
+                        "answer_summary": "",
+                        "sql_query": "",
+                        "table_name": "",
+                        "df": pd.DataFrame(),
+                        "insights": [],
+                        "error": f"Unable to process query: {str(exc)}",
+                    }
                 exec_ms = round((time.time() - start_time) * 1000, 1)
 
                 # Append to session history (keep last 5)

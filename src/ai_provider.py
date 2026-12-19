@@ -121,6 +121,47 @@ class GrokProvider(BaseAIProvider):
         )
 
 
+class GeminiProvider(BaseAIProvider):
+    """
+    Google Gemini provider using google-generativeai with deterministic fallback.
+    """
+
+    def __init__(self, api_key: Optional[str] = None, model_name: Optional[str] = None):
+        self.override_key = api_key
+        self.model_name = model_name or os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+
+    def get_provider_name(self) -> str:
+        return f"Google Gemini ({self.model_name})"
+
+    def is_available(self) -> bool:
+        from src.grok_client import is_gemini_available
+        return is_gemini_available(self.override_key)
+
+    def generate_insights(
+        self,
+        evidence: Optional[Dict[str, Any]] = None
+    ) -> Tuple[Dict[str, Any], Optional[str]]:
+        from src.grok_client import generate_grok_insights
+        return generate_grok_insights(
+            evidence=evidence,
+            api_key=self.override_key,
+            model_name=self.model_name
+        )
+
+    def answer_question(
+        self,
+        question: str,
+        chat_history: Optional[List[Dict[str, str]]] = None
+    ) -> Tuple[str, List[Dict[str, Any]]]:
+        from src.grok_client import answer_agent_question
+        return answer_agent_question(
+            question=question,
+            chat_history=chat_history,
+            api_key=self.override_key,
+            model_name=self.model_name
+        )
+
+
 class KompactAdapter(BaseAIProvider):
     """
     Adapter boundary for future Kompact engine integration.
@@ -178,8 +219,13 @@ def get_ai_provider(
         return KompactAdapter()
     elif selected == "grok":
         return GrokProvider(api_key=api_key)
+    elif selected == "gemini":
+        return GeminiProvider(api_key=api_key)
     else:  # "auto"
         grok = GrokProvider(api_key=api_key)
         if grok.is_available():
             return grok
+        gemini = GeminiProvider(api_key=api_key)
+        if gemini.is_available():
+            return gemini
         return DeterministicProvider()

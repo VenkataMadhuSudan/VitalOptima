@@ -928,19 +928,62 @@ Return a JSON object conforming exactly to this schema:
         # Scope constraint notice
         scope_notice = "Grounded in current dashboard metrics. No clinical diagnosis or patient-level advice."
 
-        # Intent 1: Which department needs the most attention / prioritize
-        if any(w in q for w in ["most attention", "prioritize", "concern", "priority", "worst", "collapse", "saturat"]) or ml_intent == "overview":
-            return {
-                "status": "success",
-                "query": query,
-                "answer": (
-                    f"**Priority Action Focus (ICU & ED Triage)**\n\n"
-                    f"- **ICU Capacity:** **{icu['utilization_pct']}%** utilized (**{icu['available']}** vacant beds remaining).\n"
-                    f"- **ED Peak Load:** Projected peak of **{fc['peak_arrivals']} patients/hr** at **{fc['peak_hour']}** (staffing coverage: **{stf['availability_pct']}%**, shortfall: **{stf['shortage']}**).\n"
-                    f"- **Next Step:** Execute optimizer float reallocation and audit ICU step-down candidates."
-                ),
-                "scope": scope_notice
-            }
+        # Intent 1A: Active / High / Critical System Alerts
+        if any(w in q for w in ["alert", "warning", "alarm", "incident", "acknowledged", "unacknowledged"]) or ml_intent == "alerts":
+            alert_rows = []
+            try:
+                from db.database import get_connection
+                with get_connection() as conn:
+                    cur = conn.cursor()
+                    cur.execute(
+                        "SELECT title, category, severity, timestamp, acknowledged "
+                        "FROM system_alerts ORDER BY acknowledged ASC, id DESC LIMIT 8"
+                    )
+                    alert_rows = cur.fetchall()
+            except Exception:
+                alert_rows = []
+
+            if alert_rows:
+                high_only = [
+                    r for r in alert_rows
+                    if str(r[2] if not isinstance(r, dict) else r.get("severity", "")).lower() in ("critical", "high")
+                ]
+                display_rows = high_only if ("high" in q or "critical" in q) and high_only else alert_rows
+                lines = []
+                for r in display_rows[:6]:
+                    title = r["title"] if isinstance(r, dict) else r[0]
+                    cat = r["category"] if isinstance(r, dict) else r[1]
+                    sev = r["severity"] if isinstance(r, dict) else r[2]
+                    ack = r["acknowledged"] if isinstance(r, dict) else r[4]
+                    ack_lbl = "Acknowledged" if ack else "Active"
+                    lines.append(f"- **[{sev}] {title}** ({cat} • {ack_lbl})")
+                bullets = "\n".join(lines)
+                return {
+                    "status": "success",
+                    "query": query,
+                    "answer": (
+                        f"**Active Hospital Alerts ({len(display_rows)} matching)**\n\n"
+                        f"{bullets}\n\n"
+                        f"**Next Step:** Acknowledge resolved alerts or trigger float/restock workflows for unacknowledged Critical/High items."
+                    ),
+                    "scope": scope_notice
+                }
+
+            attn = current_summary.get("attentionItems", [])
+            if attn:
+                lines = [
+                    f"- **[{a.get('severity', 'High')}] {a.get('problem', 'Operational Alert')}** ({a.get('department', 'Hospital')}) — {a.get('suggestedAction', '')}"
+                    for a in attn[:5]
+                ]
+                return {
+                    "status": "success",
+                    "query": query,
+                    "answer": (
+                        f"**Current High-Priority Attention Alerts ({len(attn)})**\n\n"
+                        + "\n".join(lines)
+                    ),
+                    "scope": scope_notice
+                }
 
         # Intent 2: Why is ICU utilization high / ICU beds
         elif any(w in q for w in ["icu", "critical care", "ventilator", "micu", "sicu"]) or ml_intent == "icu_capacity":
@@ -1046,6 +1089,62 @@ Return a JSON object conforming exactly to this schema:
                     f"**Medical Inventory Alerts ({len(crit_items)} critical/low items)**\n\n"
                     f"{crit_lines}\n\n"
                     f"**Action:** Expedite replenishment POs for zero-stock consumables."
+                ),
+                "scope": scope_notice
+            }
+
+        # Intent 5C: Operating Rooms / Surgeries
+        elif any(w in q for w in ["surger", "operating room", "or room", "theater", "operation"]) or ml_intent == "surgeries":
+            return {
+                "status": "success",
+                "query": query,
+                "answer": (
+                    f"**Operating Room & Surgical Capacity**\n\n"
+                    f"- **OR Utilization:** **{or_m.get('utilization_pct', 0)}%** ({or_m.get('in_use', 0)}/{or_m.get('total', 0)} operating rooms active).\n"
+                    f"- **Available ORs:** **{or_m.get('available', 0)}** rooms ready for urgent/scheduled procedures.\n"
+                    f"- **Next Step:** Reserve at least 1 trauma OR ahead of the **{fc['peak_hour']}** arrival peak."
+                ),
+                "scope": scope_notice
+            }
+
+        # Intent 5D: Optimization & Recent Decisions
+        elif any(w in q for w in ["decision", "audit", "approval", "optimiz", "rebalance"]) or ml_intent == "decisions":
+            return {
+                "status": "success",
+                "query": query,
+                "answer": (
+                    f"**Optimization & Operational Decisions**\n\n"
+                    f"- **Optimizer Status:** **{opt.get('status', 'Active')}** (efficiency gain: **{opt.get('efficiency_gain_pct', 0)}%**).\n"
+                    f"- **Recommended Reallocation:** Rebalance **{opt.get('reallocated_nurses', 4)}** float nurses to high-pressure ED/ICU units.\n"
+                    f"- **Next Step:** Review and approve pending allocations in the Decision Log."
+                ),
+                "scope": scope_notice
+            }
+
+        # Intent 5E: General Beds / Ward Capacity
+        elif any(w in q for w in ["bed", "ward", "occupancy", "capacity", "shortage", "bottleneck"]):
+            return {
+                "status": "success",
+                "query": query,
+                "answer": (
+                    f"**Hospital Bed Capacity Overview**\n\n"
+                    f"- **General Beds:** **{gb['utilization_pct']}%** utilized (**{gb['available']}** of {gb['total']} vacant).\n"
+                    f"- **ICU Beds:** **{icu['utilization_pct']}%** utilized (**{icu['available']}** of {icu['total']} vacant).\n"
+                    f"- **Next Step:** Prioritize step-down transfers from ICU to open general beds."
+                ),
+                "scope": scope_notice
+            }
+
+        # Intent 1 (moved after specific intents): Priority / Overview
+        elif any(w in q for w in ["most attention", "prioritize", "concern", "priority", "worst", "collapse", "saturat"]) or ml_intent == "overview":
+            return {
+                "status": "success",
+                "query": query,
+                "answer": (
+                    f"**Priority Action Focus (ICU & ED Triage)**\n\n"
+                    f"- **ICU Capacity:** **{icu['utilization_pct']}%** utilized (**{icu['available']}** vacant beds remaining).\n"
+                    f"- **ED Peak Load:** Projected peak of **{fc['peak_arrivals']} patients/hr** at **{fc['peak_hour']}** (staffing coverage: **{stf['availability_pct']}%**, shortfall: **{stf['shortage']}**).\n"
+                    f"- **Next Step:** Execute optimizer float reallocation and audit ICU step-down candidates."
                 ),
                 "scope": scope_notice
             }

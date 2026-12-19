@@ -65,7 +65,7 @@ def _render_password_change_modal(pending_user: dict):
         )
         confirm_pw = st.text_input("Confirm New Password", type="password", key="force_conf_pw")
 
-        submitted_pw = st.form_submit_button("Update Password & Continue →", type="primary", use_container_width=True)
+        submitted_pw = st.form_submit_button("Update Password & Continue →", type="primary", width="stretch")
         if submitted_pw:
             if not current_pw or not new_pw or not confirm_pw:
                 st.error("Please fill in all password fields.")
@@ -85,7 +85,7 @@ def _render_password_change_modal(pending_user: dict):
                     else:
                         st.error(f"❌ {res_msg}")
 
-    if st.button("Cancel & Return to Sign In", use_container_width=True):
+    if st.button("Cancel & Return to Sign In", width="stretch"):
         st.session_state.pop("pending_pw_change_user", None)
         st.rerun()
 
@@ -933,7 +933,7 @@ def _render_login_card(is_demo_mode: bool):
                 placeholder="Enter password",
                 key="login_pass_input",
             )
-            submitted = st.form_submit_button("Sign In →", type="primary", use_container_width=True)
+            submitted = st.form_submit_button("Sign In →", type="primary", width="stretch")
 
         if submitted:
             clean_u = (username or "").strip().lower()
@@ -969,14 +969,14 @@ def _render_login_card(is_demo_mode: bool):
 
             demo_c1, demo_c2 = st.columns(2)
             with demo_c1:
-                if st.button("👑 Admin (Command Center)", type="secondary", use_container_width=True, key="quick_admin_btn"):
+                if st.button("👑 Admin (Command Center)", type="secondary", width="stretch", key="quick_admin_btn"):
                     u = authenticate_user("admin", "Admin@Vital2026!")
                     if u:
                         _complete_login(u)
                     else:
                         st.error("❌ Unable to sign in as Admin. Check account status.")
             with demo_c2:
-                if st.button("🏥 Admission Officer", type="secondary", use_container_width=True, key="quick_admit_btn"):
+                if st.button("🏥 Admission Officer", type="secondary", width="stretch", key="quick_admit_btn"):
                     u = authenticate_user("admit_officer", "Admit@Vital2026!")
                     if u:
                         _complete_login(u)

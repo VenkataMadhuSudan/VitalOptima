@@ -196,7 +196,7 @@ Only return the JSON.
             return None
 
         # Determine provider: Grok, OpenAI, or Gemini
-        is_grok = k_str.startswith("xai-") or bool(os.getenv("XAI_API_KEY"))
+        is_grok = k_str.startswith("xai-")
         is_openai = k_str.startswith("sk-") and not is_grok
 
         if is_grok or is_openai:

@@ -112,7 +112,7 @@ class TestNLPFirstQueryLifecycle(unittest.TestCase):
         at_ai = _make_authenticated_apptest("AI Insights & Agent")
         at_ai.text_input(key="ai_insights_query_box").input("What happens if emergency cases increase by 50%?")
         for b in at_ai.button:
-            if "Ask Grok AI" in b.label:
+            if "Ask VitalOptima AI" in b.label:
                 b.click()
                 break
         at_ai.run()
@@ -187,6 +187,21 @@ class TestNLPFirstQueryLifecycle(unittest.TestCase):
         qa = fresh_svc.answer_follow_up("How is O- blood stock?", current_summary=summ, auth_context=self.admin_auth)
         self.assertEqual(qa["status"], "success")
         self.assertIn("O-", qa["answer"])
+
+    # TEST 16: Pinpoint intent routing for alerts, surgeries, decisions, and beds
+    def test_16_floating_drawer_pinpoint_intents(self):
+        res_alerts = handle_dashboard_qa_request(self.admin_auth, "what are the high alerts currently?")
+        self.assertEqual(res_alerts["status"], "success")
+        self.assertIn("Alert", res_alerts["answer"])
+        self.assertNotIn("Operational Summary for", res_alerts["answer"])
+
+        res_or = handle_dashboard_qa_request(self.admin_auth, "how many operating rooms are available?")
+        self.assertEqual(res_or["status"], "success")
+        self.assertIn("Operating Room", res_or["answer"])
+
+        res_beds = handle_dashboard_qa_request(self.admin_auth, "what is the general bed capacity?")
+        self.assertEqual(res_beds["status"], "success")
+        self.assertIn("General Beds", res_beds["answer"])
 
 
 if __name__ == "__main__":

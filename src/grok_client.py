@@ -48,7 +48,31 @@ def is_grok_available(override_key: Optional[str] = None) -> bool:
     if not k:
         return False
     k = k.strip()
-    return bool(k and len(k) > 10 and not k.startswith("your_") and (k.startswith("xai-") or override_key is not None))
+    return bool(k and len(k) > 10 and not k.startswith("your_") and k.startswith("xai-"))
+
+
+def get_gemini_api_key(override_key: Optional[str] = None) -> Optional[str]:
+    """Retrieve Google Gemini API key from override parameter, environment, or .env file."""
+    if override_key is not None:
+        cleaned = override_key.strip()
+        return cleaned if cleaned.startswith("AIza") else None
+    for env_name in ("GEMINI_API_KEY", "GOOGLE_API_KEY"):
+        val = os.getenv(env_name, "").strip()
+        if val.startswith("AIza"):
+            return val
+    if (PROJECT_ROOT / ".env").exists():
+        load_dotenv(PROJECT_ROOT / ".env", override=True)
+        for env_name in ("GEMINI_API_KEY", "GOOGLE_API_KEY"):
+            val = os.getenv(env_name, "").strip()
+            if val.startswith("AIza"):
+                return val
+    return None
+
+
+def is_gemini_available(override_key: Optional[str] = None) -> bool:
+    """Check if a valid Google Gemini API key (AIza...) is present."""
+    k = get_gemini_api_key(override_key)
+    return bool(k and len(k) > 20 and k.startswith("AIza"))
 
 
 def _clean_json_response(raw_text: str) -> str:
@@ -290,6 +314,34 @@ def generate_deterministic_insights(evidence: Optional[Dict[str, Any]] = None) -
 # Grok Live Intelligence Generation
 # =========================================================================
 
+def _generate_gemini_insights(
+    evidence: Dict[str, Any],
+    gemini_key: str,
+    model_name: Optional[str] = None,
+) -> Tuple[Dict[str, Any], Optional[str]]:
+    """Call Google Gemini to synthesize 9-field operational insights with deterministic fallback."""
+    logger = get_nlp_logger()
+    try:
+        import google.generativeai as genai
+        genai.configure(api_key=gemini_key)
+        gem_model = model_name if (model_name and "gemini" in model_name.lower()) else "gemini-2.5-flash"
+        model = genai.GenerativeModel(gem_model)
+        prompt = (
+            "Return strictly valid JSON with keys: executive_summary, key_findings, "
+            "historical_patterns, forecast_interpretation, risk_assessments, "
+            "improvement_opportunities, recommended_actions, data_limitations, forecast_limitations.\n"
+            "Ground every number strictly in this evidence JSON:\n"
+            f"{json.dumps(evidence, default=str)[:12000]}"
+        )
+        resp = model.generate_content(prompt)
+        cleaned = _clean_json_response(getattr(resp, "text", "") or "{}")
+        parsed = json.loads(cleaned)
+        return _validate_insights_schema(parsed), None
+    except Exception as exc:
+        logger.warning(f"Gemini insights fallback ({type(exc).__name__}): {exc}")
+        return generate_deterministic_insights(evidence), f"Gemini API call failed ({exc}). Reverted to deterministic analytics engine."
+
+
 def generate_grok_insights(
     evidence: Optional[Dict[str, Any]] = None,
     api_key: Optional[str] = None,
@@ -302,10 +354,13 @@ def generate_grok_insights(
     if evidence is None:
         evidence = build_evidence_package()
 
-    key = get_api_key(api_key)
-    if not key:
-        # Graceful deterministic fallback
+    if not is_grok_available(api_key):
+        gemini_key = get_gemini_api_key(api_key)
+        if gemini_key:
+            return _generate_gemini_insights(evidence, gemini_key, model_name=model_name)
         return generate_deterministic_insights(evidence), "NO_API_KEY"
+
+    key = get_api_key(api_key)
 
     model = model_name or os.getenv("XAI_MODEL", DEFAULT_MODEL)
 
@@ -436,8 +491,34 @@ def answer_agent_question(
     key = get_api_key(api_key)
     logger.info(f"[req={req_id}] Agent Q&A request received (length={len(question.strip())})")
 
-    # Deterministic handler if offline / missing or non-xAI key
+    # Gemini or Deterministic handler if Grok key is absent/invalid
     if not is_grok_available(api_key):
+        gemini_key = get_gemini_api_key(api_key)
+        if gemini_key:
+            logger.info(f"[req={req_id}] Agent Q&A provider=gemini")
+            det_ans, tools_used = _deterministic_qa_handler(question)
+            try:
+                import google.generativeai as genai
+                genai.configure(api_key=gemini_key)
+                gem_model_name = model_name if (model_name and "gemini" in model_name.lower()) else "gemini-2.5-flash"
+                gem = genai.GenerativeModel(gem_model_name)
+                prompt = (
+                    "You are VitalOptima AI, a Senior Hospital Operations Intelligence Agent.\n"
+                    "Refine and answer the user's question concisely using ONLY the verified hospital telemetry below.\n\n"
+                    f"User Question: {question}\n\n"
+                    f"Verified Telemetry & Tool Output:\n{det_ans}\n"
+                )
+                resp = gem.generate_content(prompt)
+                text = (getattr(resp, "text", None) or "").strip()
+                if text:
+                    elapsed_ms = round((_time.monotonic() - t0) * 1000, 1)
+                    logger.info(f"[req={req_id}] Agent Q&A Gemini completed in {elapsed_ms}ms (tools={len(tools_used)})")
+                    return text, tools_used
+            except Exception as exc:
+                elapsed_ms = round((_time.monotonic() - t0) * 1000, 1)
+                logger.warning(f"[req={req_id}] Gemini Agent Q&A error after {elapsed_ms}ms ({type(exc).__name__}); falling back to deterministic")
+            return det_ans, tools_used
+
         logger.info(f"[req={req_id}] Agent Q&A provider=deterministic")
         answer, tools_used = _deterministic_qa_handler(question)
         elapsed_ms = round((_time.monotonic() - t0) * 1000, 1)
