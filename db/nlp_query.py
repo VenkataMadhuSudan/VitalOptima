@@ -8,7 +8,13 @@ import json
 import re
 import pandas as pd
 from db.postgres import run_custom_query
-from src.nlp_intent import validate_readonly_sql, classify_hospital_intent
+from src.nlp_intent import (
+    validate_readonly_sql,
+    classify_hospital_intent,
+    get_nlp_logger,
+    new_request_id,
+    is_valid_llm_key,
+)
 
 SAMPLE_PROMPT_CHIPS = [
     "🩸 How much blood is available in our blood bank reserves?",
@@ -271,12 +277,20 @@ def process_natural_language_query(user_text: str, api_key: str = None):
     """
     Parses natural language English questions using domain-specific entity extraction,
     synthesizes optimized SQL, and generates conversational clinical insights.
-    Uses Google Gemini AI if API key is provided, with seamless fallback to deterministic physics model.
+    Uses Google Gemini AI / Grok / OpenAI if a valid API key is provided, with seamless
+    fallback to deterministic NL2SQL engine.
     """
-    raw_query = user_text.strip()
+    import time as _time
+    req_id = new_request_id()
+    logger = get_nlp_logger()
+    t0 = _time.monotonic()
+
+    raw_query = (user_text or "").strip()
     query_clean = raw_query.lower()
+    logger.info(f"[req={req_id}] NL2SQL request received (length={len(raw_query)})")
 
     if not query_clean:
+        logger.warning(f"[req={req_id}] NL2SQL rejected empty query")
         return {
             "success": False,
             "answer_summary": "Please enter a question to search hospital records.",
@@ -287,14 +301,19 @@ def process_natural_language_query(user_text: str, api_key: str = None):
             "error": "Empty query"
         }
 
-    # Step 0: Try xAI Grok, OpenAI, or Google Gemini AI if API key is present
+    # Step 0: Try xAI Grok, OpenAI, or Google Gemini AI ONLY if a valid provider key prefix is present
     effective_key = api_key or os.environ.get("XAI_API_KEY") or os.environ.get("GEMINI_API_KEY") or os.environ.get("OPENAI_API_KEY")
     k_clean = str(effective_key).strip() if effective_key else ""
-    is_valid_key = bool(k_clean and not k_clean.startswith("your_") and not k_clean.startswith("dummy_") and (k_clean.startswith("xai-") or k_clean.startswith("AIza") or k_clean.startswith("sk-") or api_key is not None))
-    if is_valid_key:
-        gemini_result = run_gemini_nl2sql(raw_query, str(effective_key).strip())
+    if is_valid_llm_key(k_clean):
+        logger.info(f"[req={req_id}] NL2SQL routing to external LLM provider")
+        gemini_result = run_gemini_nl2sql(raw_query, k_clean)
         if gemini_result and gemini_result.get("success"):
+            elapsed_ms = round((_time.monotonic() - t0) * 1000, 1)
+            logger.info(f"[req={req_id}] NL2SQL LLM completed in {elapsed_ms}ms (rows={len(gemini_result.get('df', []))})")
             return gemini_result
+        logger.info(f"[req={req_id}] NL2SQL LLM fallback activated -> deterministic NL2SQL")
+    else:
+        logger.info(f"[req={req_id}] NL2SQL provider=deterministic")
 
     # Normalize written number words (e.g. "twenty percent", "thirty percent", "eighty percent")
     num_words = {

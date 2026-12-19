@@ -770,13 +770,16 @@ Return a JSON object conforming exactly to this schema:
 """
 
         # Try Gemini if key exists
+        from src.nlp_intent import get_nlp_logger
+        _logger = get_nlp_logger()
+
         if gemini_key:
             try:
                 res = self._call_gemini_api(prompt, gemini_key)
                 if res:
                     return res, "gemini"
-            except Exception:
-                pass
+            except Exception as exc:
+                _logger.warning(f"DashboardSummarizer Gemini API fallback ({type(exc).__name__})")
 
         # Try Anthropic if key exists
         if anthropic_key:
@@ -784,8 +787,8 @@ Return a JSON object conforming exactly to this schema:
                 res = self._call_anthropic_api(prompt, anthropic_key)
                 if res:
                     return res, "anthropic"
-            except Exception:
-                pass
+            except Exception as exc:
+                _logger.warning(f"DashboardSummarizer Anthropic API fallback ({type(exc).__name__})")
 
         # Try OpenAI if key exists
         if openai_key:
@@ -793,8 +796,8 @@ Return a JSON object conforming exactly to this schema:
                 res = self._call_openai_api(prompt, openai_key)
                 if res:
                     return res, "openai"
-            except Exception:
-                pass
+            except Exception as exc:
+                _logger.warning(f"DashboardSummarizer OpenAI API fallback ({type(exc).__name__})")
 
         return None, "none"
 
@@ -894,11 +897,22 @@ Return a JSON object conforming exactly to this schema:
         Answers contextual follow-up questions about hospital operational metrics.
         Strictly parameterized and grounded: no raw SQL or arbitrary execution.
         """
+        from src.nlp_intent import get_nlp_logger, new_request_id
+        req_id = new_request_id()
+        logger = get_nlp_logger()
+        t0 = time.monotonic()
+
         is_auth, reason = self.authenticate_and_authorize(auth_context)
         if not is_auth:
+            logger.warning(f"[req={req_id}] Dashboard QA unauthorized")
             return {"status": "error", "message": reason}
 
         q = (query or "").lower().strip()
+        if not q:
+            logger.warning(f"[req={req_id}] Dashboard QA rejected empty query")
+            return {"status": "error", "message": "Please enter a question before submitting."}
+
+        logger.info(f"[req={req_id}] Dashboard QA request received (length={len(q)})")
         metrics = self.gather_dashboard_metrics()
         gb = metrics["general_beds"]
         icu = metrics["icu_beds"]

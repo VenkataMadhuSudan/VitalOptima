@@ -15,6 +15,7 @@ from dotenv import load_dotenv
 
 from src.ai_analytics import build_evidence_package
 from src.agent_tools import TOOL_DEFINITIONS, execute_tool
+from src.nlp_intent import get_nlp_logger, new_request_id
 
 # Ensure environment variables are loaded from project root
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -422,12 +423,25 @@ def answer_agent_question(
     Executes allowlisted read-only Python tools when needed and feeds evidence back.
     Returns: (final_answer_markdown, executed_tools_trace)
     """
+    import time as _time
+    req_id = new_request_id()
+    logger = get_nlp_logger()
+    t0 = _time.monotonic()
+
     executed_tools_trace: List[Dict[str, Any]] = []
+    if not (question or "").strip():
+        logger.warning(f"[req={req_id}] Agent Q&A rejected empty question")
+        return "Please enter an operational question before submitting.", executed_tools_trace
+
     key = get_api_key(api_key)
+    logger.info(f"[req={req_id}] Agent Q&A request received (length={len(question.strip())})")
 
     # Deterministic handler if offline / missing or non-xAI key
     if not is_grok_available(api_key):
+        logger.info(f"[req={req_id}] Agent Q&A provider=deterministic")
         answer, tools_used = _deterministic_qa_handler(question)
+        elapsed_ms = round((_time.monotonic() - t0) * 1000, 1)
+        logger.info(f"[req={req_id}] Agent Q&A completed in {elapsed_ms}ms (tools={len(tools_used)})")
         return answer, tools_used
 
     model = model_name or os.getenv("XAI_MODEL", DEFAULT_MODEL)
@@ -505,6 +519,8 @@ def answer_agent_question(
         return follow_up.choices[0].message.content or "", executed_tools_trace
 
     except Exception as exc:
+        elapsed_ms = round((_time.monotonic() - t0) * 1000, 1)
+        logger.warning(f"[req={req_id}] Grok API error after {elapsed_ms}ms ({type(exc).__name__}); falling back to deterministic")
         # Fall back gracefully to deterministic answer
         fallback_ans, tools_used = _deterministic_qa_handler(question)
         fallback_ans += f"\n\n*(Note: Grok API request encountered an error: `{str(exc)}`. Provided deterministic evidence-backed response).* "

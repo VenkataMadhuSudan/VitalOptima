@@ -117,30 +117,36 @@ def show_simulator():
                 if st.button(label, key=f"sim_chip_{i}", width="stretch"):
                     clicked_sim_query = q_text
 
-        # Search bar input
-        input_col, btn_col, clr_col = st.columns([4, 1.4, 0.9])
-        with input_col:
-            query_input = st.text_input(
-                "Enter your hypothetical emergency inquiry:",
-                value="",
-                placeholder="e.g. What happens if there is an 80% patient surge from a mass casualty incident?",
-                label_visibility="collapsed",
-                key="sim_nlp_text_input"
-            )
-        with btn_col:
-            run_nlp = st.button("🚀 Run Scenario", type="primary", width="stretch", key="sim_run_btn")
-        with clr_col:
-            if st.button("🧹 Clear", width="stretch", key="sim_clear_btn"):
-                st.session_state["sim_nlp_history"] = []
-                st.session_state["sim_active_query"] = None
-                st.rerun()
+        # Search bar form (atomic submission eliminates first-click blur race condition)
+        with st.form("form_sim_nlp", clear_on_submit=True):
+            input_col, btn_col, clr_col = st.columns([4, 1.4, 0.9])
+            with input_col:
+                query_input = st.text_input(
+                    "Enter your hypothetical emergency inquiry:",
+                    value="",
+                    placeholder="e.g. What happens if there is an 80% patient surge from a mass casualty incident?",
+                    label_visibility="collapsed",
+                    key="sim_nlp_text_input"
+                )
+            with btn_col:
+                run_nlp = st.form_submit_button("🚀 Run Scenario", type="primary", width="stretch")
+            with clr_col:
+                clear_nlp = st.form_submit_button("🧹 Clear", width="stretch")
+
+        if clear_nlp:
+            st.session_state["sim_nlp_history"] = []
+            st.session_state["sim_active_query"] = None
+            st.rerun()
 
         # Handle Execution (Prioritize clicked pre-built prompt chips immediately)
         target_query = None
         if clicked_sim_query:
             target_query = clicked_sim_query
-        elif run_nlp and query_input.strip():
-            target_query = query_input.strip()
+        elif run_nlp:
+            if (query_input or "").strip():
+                target_query = query_input.strip()
+            else:
+                st.warning("Please enter a hypothetical scenario before running.")
         elif st.session_state.get("sim_active_query"):
             target_query = st.session_state.pop("sim_active_query")
 

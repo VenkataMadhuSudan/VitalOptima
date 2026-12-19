@@ -22,6 +22,7 @@ from src.ai_analytics import (
 )
 from src.grok_client import (
     get_api_key,
+    is_grok_available,
     generate_grok_insights,
     generate_deterministic_insights,
     answer_agent_question,
@@ -53,7 +54,7 @@ def show_ai_insights():
 
     # Effective API key (env or runtime)
     current_key = get_api_key(st.session_state["runtime_xai_key"])
-    has_grok = bool(current_key and len(current_key) > 10 and not current_key.startswith("your_"))
+    has_grok = is_grok_available(st.session_state["runtime_xai_key"])
 
     # Top Brand / Header Section
     st.html("""
@@ -716,41 +717,51 @@ def show_ai_insights():
 
         st.html("<div style='height: 0.45rem;'></div>")
 
-        # Question Input Box
-        default_val = st.session_state.get("user_query_input", "")
-        user_prompt = st.text_input(
-            "Enter your operational inquiry for VitalOptima AI:",
-            value=default_val,
-            placeholder="e.g., 'What happens if admissions increase by 20%?' or 'Compare forecast with historical trends.'"
-        )
+        # Question Input Form (atomic submission prevents first-click blur race condition)
+        prefill_val = st.session_state.pop("user_query_input", "")
+        with st.form("form_ai_insights_qa", clear_on_submit=True):
+            user_prompt = st.text_input(
+                "Enter your operational inquiry for VitalOptima AI:",
+                value=prefill_val,
+                placeholder="e.g., 'What happens if admissions increase by 20%?' or 'Compare forecast with historical trends.'",
+                key="ai_insights_query_box"
+            )
+            col_sub1, col_sub2 = st.columns([1.4, 3.6])
+            with col_sub1:
+                send_btn = st.form_submit_button("Ask Grok AI", type="primary", use_container_width=True)
+            with col_sub2:
+                clear_btn = st.form_submit_button("Clear Conversation")
 
-        col_sub1, col_sub2 = st.columns([1, 4])
-        with col_sub1:
-            send_btn = st.button("Ask Grok AI", type="primary", use_container_width=True)
-        with col_sub2:
-            if st.button("Clear Conversation"):
-                st.session_state["ai_chat_history"] = []
-                st.session_state["user_query_input"] = ""
-                st.rerun()
+        if clear_btn:
+            st.session_state["ai_chat_history"] = []
+            st.rerun()
 
-        if send_btn and user_prompt.strip():
-            with st.spinner("AI Agent analyzing hospital records and synthesizing response..."):
-                ans, tools_trace = answer_agent_question(
-                    question=user_prompt.strip(),
-                    conversation_history=st.session_state["ai_chat_history"],
-                    api_key=current_key,
-                    model_name=st.session_state["selected_xai_model"]
-                )
-                st.session_state["ai_chat_history"].append({
-                    "role": "user",
-                    "content": user_prompt.strip()
-                })
-                st.session_state["ai_chat_history"].append({
-                    "role": "assistant",
-                    "content": ans,
-                    "tools": tools_trace
-                })
-                st.session_state["user_query_input"] = ""
+        if send_btn:
+            clean_prompt = (user_prompt or "").strip()
+            if not clean_prompt:
+                st.warning("Please enter an operational question before submitting.")
+            else:
+                with st.spinner("AI Agent analyzing hospital records and synthesizing response..."):
+                    try:
+                        ans, tools_trace = answer_agent_question(
+                            question=clean_prompt,
+                            conversation_history=st.session_state["ai_chat_history"],
+                            api_key=current_key,
+                            model_name=st.session_state["selected_xai_model"]
+                        )
+                    except Exception as exc:
+                        ans = f"⚠️ Unable to process inquiry: {str(exc)}"
+                        tools_trace = []
+                    st.session_state["ai_chat_history"].append({
+                        "role": "user",
+                        "content": clean_prompt
+                    })
+                    st.session_state["ai_chat_history"].append({
+                        "role": "assistant",
+                        "content": ans,
+                        "tools": tools_trace
+                    })
+                    st.rerun()
 
         # Display Chat History
         if st.session_state.get("ai_chat_history"):

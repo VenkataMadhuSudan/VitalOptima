@@ -10,7 +10,7 @@ import json
 import re
 import pandas as pd
 from typing import Dict, Any
-from src.nlp_intent import WhatIfParameters
+from src.nlp_intent import WhatIfParameters, get_nlp_logger, new_request_id, is_valid_llm_key
 
 # Baseline hospital capacities and occupancies (calibrated to VitalOptima command center)
 BASE_ED, CAP_ED = 45, 45
@@ -569,12 +569,20 @@ def parse_what_if_query(query: str, api_key: str = None) -> Dict[str, Any]:
     Parses natural language English what-if questions, extracts stress parameters,
     identifies clinical inquiry intent, executes simulations, and returns tailored
     intent-specific analytical tables and executive takeaways.
-    Uses Google Gemini AI if API key is provided, with seamless fallback to deterministic physics model.
+    Uses Google Gemini / xAI Grok / OpenAI if a valid API key is provided, with
+    seamless fallback to deterministic physics model.
     """
-    q_raw = query.strip()
+    import time as _time
+    req_id = new_request_id()
+    logger = get_nlp_logger()
+    t0 = _time.monotonic()
+
+    q_raw = (query or "").strip()
     q = q_raw.lower()
+    logger.info(f"[req={req_id}] What-If NLP request received (length={len(q_raw)})")
 
     if not q:
+        logger.warning(f"[req={req_id}] What-If NLP rejected empty query")
         return {
             "success": False,
             "error": "Please enter a simulation query.",
@@ -585,11 +593,16 @@ def parse_what_if_query(query: str, api_key: str = None) -> Dict[str, Any]:
     # Step 0: Try xAI Grok, OpenAI, or Google Gemini API if valid key is present
     effective_key = api_key or os.environ.get("XAI_API_KEY") or os.environ.get("GEMINI_API_KEY") or os.environ.get("OPENAI_API_KEY")
     k_clean = str(effective_key).strip() if effective_key else ""
-    is_valid_key = bool(k_clean and not k_clean.startswith("your_") and not k_clean.startswith("dummy_") and (k_clean.startswith("xai-") or k_clean.startswith("AIza") or k_clean.startswith("sk-")))
-    if is_valid_key:
-        gemini_result = run_gemini_what_if_simulation(q_raw, str(effective_key).strip())
+    if is_valid_llm_key(k_clean):
+        logger.info(f"[req={req_id}] What-If NLP routing to external LLM provider")
+        gemini_result = run_gemini_what_if_simulation(q_raw, k_clean)
         if gemini_result and gemini_result.get("success"):
+            elapsed_ms = round((_time.monotonic() - t0) * 1000, 1)
+            logger.info(f"[req={req_id}] What-If LLM completed in {elapsed_ms}ms")
             return gemini_result
+        logger.info(f"[req={req_id}] What-If LLM fallback activated -> deterministic physics")
+    else:
+        logger.info(f"[req={req_id}] What-If provider=deterministic")
 
     # Step 1: Deterministic Physics Model
     surge = 0.0

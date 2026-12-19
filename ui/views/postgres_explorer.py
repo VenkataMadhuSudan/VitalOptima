@@ -85,9 +85,11 @@ def show_historical_data_view():
         """, unsafe_allow_html=True)
 
         # AI Engine Settings Expander (xAI Grok / Google Gemini / Local Engine)
-        active_llm_key = st.session_state.get("gemini_api_key") or os.environ.get("XAI_API_KEY") or os.environ.get("GEMINI_API_KEY", "")
-        has_llm = bool(active_llm_key and str(active_llm_key).strip())
-        is_grok = bool(os.environ.get("XAI_API_KEY") or (has_llm and str(active_llm_key).startswith("xai-")))
+        raw_llm_key = st.session_state.get("gemini_api_key") or os.environ.get("XAI_API_KEY") or os.environ.get("GEMINI_API_KEY", "")
+        raw_llm_clean = str(raw_llm_key).strip() if raw_llm_key else ""
+        is_grok = raw_llm_clean.startswith("xai-")
+        has_llm = is_grok or raw_llm_clean.startswith("AIza") or raw_llm_clean.startswith("sk-")
+        active_llm_key = raw_llm_clean if has_llm else None
 
         if is_grok:
             status_badge_html = '<span style="color: #10B981; font-weight: 700;">🟢 xAI Grok-2 Active (Cloud LLM)</span>'
@@ -149,30 +151,32 @@ def show_historical_data_view():
 
         st.markdown("<div style='height: 0.5rem;'></div>", unsafe_allow_html=True)
 
-        # Chat Input Bar
+        # Chat Input Form (atomic submission eliminates first-click blur race condition)
         if "last_nlp_query" not in st.session_state:
             st.session_state["last_nlp_query"] = ""
 
-        input_col, submit_col = st.columns([5, 1])
-        with input_col:
-            user_question = st.text_input(
-                "Enter your question in natural English:",
-                value="",
-                placeholder="e.g., Which departments have over 80% occupancy? or Show days with highest emergency arrivals",
-                label_visibility="collapsed",
-                key="nlp_user_input_box"
-            )
-        with submit_col:
-            search_clicked = st.button("🔍 Search Records", width="stretch", type="primary")
+        with st.form("form_nl2sql_search", clear_on_submit=False):
+            input_col, submit_col = st.columns([5, 1])
+            with input_col:
+                user_question = st.text_input(
+                    "Enter your question in natural English:",
+                    value="",
+                    placeholder="e.g., Which departments have over 80% occupancy? or Show days with highest emergency arrivals",
+                    label_visibility="collapsed",
+                    key="nlp_user_input_box"
+                )
+            with submit_col:
+                search_clicked = st.form_submit_button("🔍 Search Records", width="stretch", type="primary")
 
         # Determine effective query to execute
         query_to_run = None
         if clicked_query:
             query_to_run = clicked_query
-        elif search_clicked and user_question.strip():
-            query_to_run = user_question.strip()
-        elif user_question.strip() and user_question.strip() != st.session_state["last_nlp_query"]:
-            query_to_run = user_question.strip()
+        elif search_clicked:
+            if (user_question or "").strip():
+                query_to_run = user_question.strip()
+            else:
+                st.warning("Please enter a question before searching.")
 
         if query_to_run:
             st.session_state["last_nlp_query"] = query_to_run

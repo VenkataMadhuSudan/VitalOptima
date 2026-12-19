@@ -7,11 +7,60 @@ Provides:
 """
 from __future__ import annotations
 
+import logging
 import re
+import uuid
 from dataclasses import dataclass
 from typing import Dict, Any, Tuple, List, Optional, Set
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
+
+
+# =============================================================================
+# 0. Structured NLP Logging & Safe API Key Validation
+# =============================================================================
+
+_NLP_LOGGER: Optional[logging.Logger] = None
+
+
+def get_nlp_logger() -> logging.Logger:
+    """Returns a configured structured logger for VitalOptima NLP pipelines (zero PII/secrets)."""
+    global _NLP_LOGGER
+    if _NLP_LOGGER is None:
+        logger = logging.getLogger("vitaloptima.nlp")
+        if not logger.handlers:
+            handler = logging.StreamHandler()
+            formatter = logging.Formatter(
+                "%(asctime)s [%(levelname)s] [%(name)s] %(message)s",
+                datefmt="%Y-%m-%d %H:%M:%S",
+            )
+            handler.setFormatter(formatter)
+            logger.addHandler(handler)
+        logger.setLevel(logging.INFO)
+        logger.propagate = False
+        _NLP_LOGGER = logger
+    return _NLP_LOGGER
+
+
+def new_request_id() -> str:
+    """Generates a short correlation ID for tracing an NLP request lifecycle."""
+    return uuid.uuid4().hex[:10]
+
+
+def is_valid_llm_key(api_key: Optional[str]) -> bool:
+    """
+    Validates that an API key is a genuine provider key prefix (xai-, AIza, sk-)
+    and not a placeholder, UUID, or dummy string.
+    """
+    if not api_key or not isinstance(api_key, str):
+        return False
+    k = api_key.strip()
+    if len(k) <= 10:
+        return False
+    low = k.lower()
+    if low.startswith("your_") or low.startswith("dummy_") or low.startswith("test_"):
+        return False
+    return k.startswith("xai-") or k.startswith("AIza") or k.startswith("sk-")
 
 
 # =============================================================================
